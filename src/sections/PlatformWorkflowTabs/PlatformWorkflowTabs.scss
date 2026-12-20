@@ -41,14 +41,6 @@
     margin-bottom: 1.1rem;
   }
 
-  &__dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background-color: var(--accent-ember);
-    box-shadow: 0 0 10px var(--accent-ember);
-  }
-
   &__title {
     margin: 0 0 1rem;
     font-family: var(--font-display);
@@ -168,16 +160,6 @@
     min-width: 0;
   }
 
-  &__pulse {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background-color: #2dd4bf;
-    box-shadow: 0 0 0 4px rgba(45, 212, 191, 0.18);
-    flex-shrink: 0;
-    animation: telemetry-pulse 2s ease-in-out infinite;
-  }
-
   &__node {
     display: block;
     font-size: 0.98rem;
@@ -216,12 +198,6 @@
     flex-shrink: 0;
   }
 
-  &__clock-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background-color: #e26434;
-  }
 }
 
 .telemetry-gateway-source {
@@ -295,7 +271,7 @@
     min-height: 4px;
     border-radius: 999px;
     background-color: rgba(255, 255, 255, 0.18);
-    transition: height 0.08s linear, background-color 0.2s ease, opacity 0.2s ease;
+    transition: background-color 0.2s ease, opacity 0.2s ease;
 
     &.is-sensor.is-passed {
       background-color: #e26434;
@@ -400,7 +376,6 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   opacity: 0.3;
-  transition: stroke-dashoffset 0.06s linear;
 
   &.is-teal {
     stroke: #2dd4bf;
@@ -417,7 +392,6 @@
   stroke-linecap: round;
   stroke-linejoin: round;
   opacity: 0.95;
-  transition: stroke-dashoffset 0.06s linear;
 
   &.is-teal {
     stroke: #5eead4;
@@ -582,23 +556,6 @@
   }
 }
 
-.iiot-dot {
-  width: clamp(4px, 1.05cqw, 8px);
-  height: clamp(4px, 1.05cqw, 8px);
-  border-radius: 50%;
-  flex-shrink: 0;
-
-  &.is-teal {
-    background-color: #38d9c0;
-    box-shadow: 0 0 8px rgba(56, 217, 192, 0.85);
-  }
-
-  &.is-amber {
-    background-color: #e87a42;
-    box-shadow: 0 0 8px rgba(232, 122, 66, 0.85);
-  }
-}
-
 /* Mini Vertical Equalizer Bars */
 .iiot-eq {
   height: 100%;
@@ -615,7 +572,6 @@
     flex: 1;
     min-height: 22%;
     border-radius: 999px;
-    transition: height 0.08s linear;
 
     &.is-teal {
       background-color: #38d9c0;
@@ -646,7 +602,6 @@
     stroke-width: 1.8;
     stroke-linecap: round;
     stroke-linejoin: round;
-    filter: drop-shadow(0 0 4px rgba(232, 122, 66, 0.45));
   }
 }
 
@@ -873,12 +828,6 @@
     }
   }
 
-  &__live-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background-color: currentColor;
-  }
 }
 
 /* CNC-5A Telemetry Block */
@@ -1076,13 +1025,6 @@
     stroke-width: 2.5;
     stroke-linecap: round;
     stroke-linejoin: round;
-    transition: stroke-dashoffset 0.08s linear;
-  }
-
-  &__dot {
-    fill: #0f766e;
-    stroke: #ffffff;
-    stroke-width: 2;
   }
 
   &__foot {

@@ -3,14 +3,18 @@ import {
   lazy,
   useCallback,
   useEffect,
+  useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
 } from 'react';
+import { App as AntdApp, ConfigProvider } from 'antd';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { FloatingNav, PageLoader } from './components';
 import { LandingPage } from './pages';
+import { getAntdTheme } from './styles/antdTheme';
 import {
   destroyButterScroll,
   initButterScroll,
@@ -19,6 +23,13 @@ import {
   resumeButterScroll,
   scrollToTarget,
 } from './animations/smoothScroll';
+import {
+  getPathSnapshot,
+  getServerPathSnapshot,
+  navigate,
+  parseRoute,
+  subscribeToRoute,
+} from './utils/router';
 
 gsap.registerPlugin(ScrollTrigger);
 if (typeof window !== 'undefined') {
@@ -30,6 +41,7 @@ if (typeof window !== 'undefined') {
 
 const CareerPage = lazy(() => import('./pages/CareerPage'));
 const EnquiryPage = lazy(() => import('./pages/EnquiryPage'));
+const AdminPanelPage = lazy(() => import('./pages/AdminPanelPage'));
 
 function getInitialTheme() {
   if (typeof window === 'undefined') return 'dark';
@@ -51,43 +63,31 @@ function getInitialTheme() {
   return 'dark';
 }
 
-function subscribeToHash(callback) {
-  window.addEventListener('hashchange', callback);
-  return () => window.removeEventListener('hashchange', callback);
-}
+function SuspenseLoader({ onActiveChange }) {
+  useEffect(() => {
+    onActiveChange(true);
+    return () => {
+      onActiveChange(false);
+    };
+  }, [onActiveChange]);
 
-function getHashSnapshot() {
-  return window.location.hash || '#/';
-}
-
-function getServerHashSnapshot() {
-  return '#/';
-}
-
-function parseRoute(rawHash) {
-  const hash = (rawHash || '').trim();
-  if (hash.startsWith('#/career')) {
-    const rest = hash.slice('#/career'.length).replace(/^\/+/, '');
-    const roleSlug = rest ? decodeURIComponent(rest.split(/[?#]/)[0]) : '';
-    return { page: 'career', roleSlug };
-  }
-  if (hash.startsWith('#/enquiry')) {
-    return { page: 'enquiry', roleSlug: '' };
-  }
-  return { page: 'landing', roleSlug: '' };
+  return <PageLoader persist />;
 }
 
 function App() {
   const [theme, setTheme] = useState(getInitialTheme);
-  const rawHash = useSyncExternalStore(
-    subscribeToHash,
-    getHashSnapshot,
-    getServerHashSnapshot
+  const pathname = useSyncExternalStore(
+    subscribeToRoute,
+    getPathSnapshot,
+    getServerPathSnapshot
   );
-  const route = parseRoute(rawHash);
+  const route = parseRoute(pathname);
   const pendingSectionRef = useRef('');
   const loaderDoneRef = useRef(false);
+  const suspenseActiveRef = useRef(false);
   const loaderFrameRef = useRef(0);
+  const prevPageRef = useRef(route.page);
+  const [routeLoaderKey, setRouteLoaderKey] = useState(0);
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -99,18 +99,6 @@ function App() {
   }, [theme]);
 
   useEffect(() => {
-    if (window.location.hash && !window.location.hash.startsWith('#/')) {
-      try {
-        window.history.replaceState(
-          null,
-          '',
-          window.location.pathname + window.location.search
-        );
-      } catch {
-        // Ignore history access errors
-      }
-    }
-
     initButterScroll();
     if (!loaderDoneRef.current) {
       pauseButterScroll();
@@ -160,8 +148,22 @@ function App() {
     return () => window.cancelAnimationFrame(frameId);
   }, [route.page, route.roleSlug]);
 
-  const handleLoaderComplete = useCallback(() => {
-    loaderDoneRef.current = true;
+  useLayoutEffect(() => {
+    if (prevPageRef.current === route.page) return;
+    prevPageRef.current = route.page;
+    loaderDoneRef.current = false;
+    pauseButterScroll();
+    if (!pendingSectionRef.current) {
+      resetScrollToTop();
+    }
+    setRouteLoaderKey((key) => key + 1);
+  }, [route.page]);
+
+  const finishLoaderTransition = useCallback(() => {
+    if (!loaderDoneRef.current || suspenseActiveRef.current) {
+      return;
+    }
+
     if (loaderFrameRef.current) {
       window.cancelAnimationFrame(loaderFrameRef.current);
     }
@@ -184,26 +186,43 @@ function App() {
     });
   }, [route.page]);
 
+  const handleLoaderComplete = useCallback(() => {
+    loaderDoneRef.current = true;
+    finishLoaderTransition();
+  }, [finishLoaderTransition]);
+
+  const handleSuspenseActiveChange = useCallback(
+    (isActive) => {
+      suspenseActiveRef.current = isActive;
+      if (isActive) {
+        pauseButterScroll();
+        return;
+      }
+      finishLoaderTransition();
+    },
+    [finishLoaderTransition]
+  );
+
   const handleToggleTheme = useCallback(() => {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   }, []);
 
   const handleNavigate = useCallback(
-    (target) => {
+    (target, options = {}) => {
       if (!target) return;
 
-      if (target.startsWith('#/')) {
-        pendingSectionRef.current = '';
-        if (window.location.hash !== target) {
-          window.location.hash = target;
+      if (target.startsWith('/')) {
+        pendingSectionRef.current = options.sectionId || '';
+        navigate(target, options);
+        if (!options.sectionId) {
+          scrollToTarget(0, { immediate: true });
         }
-        scrollToTarget(0, { immediate: true });
         return;
       }
 
       if (route.page !== 'landing') {
         pendingSectionRef.current = target;
-        window.location.hash = '#/';
+        navigate('/', { sectionId: target });
         return;
       }
 
@@ -212,33 +231,51 @@ function App() {
     [route.page]
   );
 
+  const antdThemeConfig = useMemo(() => getAntdTheme(theme), [theme]);
+
   return (
-    <div className="app-shell">
-      <PageLoader onComplete={handleLoaderComplete} />
+    <ConfigProvider theme={antdThemeConfig}>
+      <AntdApp>
+        <div className="app-shell">
+        <PageLoader key={routeLoaderKey} onComplete={handleLoaderComplete} />
 
-      <FloatingNav
-        theme={theme}
-        onToggleTheme={handleToggleTheme}
-        onNavigate={handleNavigate}
-        currentPage={route.page}
-      />
-
-      <main>
-        {route.page === 'career' && (
-          <Suspense fallback={<PageLoader variant="inline" label="Loading module" />}>
-            <CareerPage roleSlug={route.roleSlug} onNavigate={handleNavigate} />
-          </Suspense>
+        {route.page !== 'adminpanel' && (
+          <FloatingNav
+            theme={theme}
+            onToggleTheme={handleToggleTheme}
+            onNavigate={handleNavigate}
+            currentPage={route.page}
+          />
         )}
 
-        {route.page === 'enquiry' && (
-          <Suspense fallback={<PageLoader variant="inline" label="Loading module" />}>
-            <EnquiryPage onNavigate={handleNavigate} />
-          </Suspense>
-        )}
+        <main>
+          {route.page === 'career' && (
+            <Suspense fallback={<SuspenseLoader onActiveChange={handleSuspenseActiveChange} />}>
+              <CareerPage roleSlug={route.roleSlug} onNavigate={handleNavigate} theme={theme} />
+            </Suspense>
+          )}
 
-        {route.page === 'landing' && <LandingPage onNavigate={handleNavigate} />}
-      </main>
-    </div>
+          {route.page === 'enquiry' && (
+            <Suspense fallback={<SuspenseLoader onActiveChange={handleSuspenseActiveChange} />}>
+              <EnquiryPage onNavigate={handleNavigate} />
+            </Suspense>
+          )}
+
+          {route.page === 'adminpanel' && (
+            <Suspense fallback={<SuspenseLoader onActiveChange={handleSuspenseActiveChange} />}>
+              <AdminPanelPage
+                onNavigate={handleNavigate}
+                theme={theme}
+                onToggleTheme={handleToggleTheme}
+              />
+            </Suspense>
+          )}
+
+          {route.page === 'landing' && <LandingPage onNavigate={handleNavigate} />}
+        </main>
+        </div>
+      </AntdApp>
+    </ConfigProvider>
   );
 }
 

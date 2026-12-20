@@ -1,3 +1,4 @@
+@use './fonts';
 @use './tokens';
 @use './mixins';
 
@@ -41,6 +42,7 @@
     background-color: var(--bg-base);
     color: var(--text-primary);
     font-family: var(--font-sans);
+    font-weight: 500;
     line-height: 1.6;
     overflow-x: hidden;
     transition: background-color 0.3s var(--ease-out-expo), color 0.3s var(--ease-out-expo);
@@ -61,6 +63,7 @@
 
   p {
     color: var(--text-secondary);
+    font-weight: 500;
   }
 
   code,
@@ -310,16 +313,6 @@
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--text-secondary);
-
-  &::before {
-    content: '';
-    width: 6px;
-    height: 6px;
-    border-radius: 9999px;
-    flex-shrink: 0;
-    background-color: var(--accent-ember);
-    box-shadow: 0 0 10px var(--accent-ember-glow);
-  }
 }
 
 .ember-serif,

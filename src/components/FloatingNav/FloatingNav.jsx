@@ -1,54 +1,30 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Menu, Moon, Sun, X } from 'lucide-react';
 import { COMPANY_INFO } from '../../data/companyData';
+import { isPlainLeftClick, navigate } from '../../utils/router';
 import './FloatingNav.scss';
 
 const NAV_ITEMS = [
   { label: 'Architecture', href: '#architecture', code: '01' },
   { label: 'Solutions', href: '#solutions', code: '02' },
   { label: 'Capabilities', href: '#capabilities', code: '03' },
-  { label: 'Careers', href: '#/career', code: '04', route: 'career' },
+  { label: 'Careers', href: '/career', code: '04', route: 'career' },
 ];
 
 function SchirayLogoMark() {
   return (
     <svg
-      width="20"
+      width="18"
       height="20"
-      viewBox="0 0 24 24"
+      viewBox="0 0 176 192"
       fill="none"
       aria-hidden="true"
     >
-      {/* Stacked architectural stone strata + vertical circuit bus */}
+      {/* Shield with angular S monogram */}
       <path
-        d="M4.5 7.25L12 4L19.5 7.25L12 10.5L4.5 7.25Z"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
+        fill="currentColor"
+        d="M 2 15 C 30 5 60 0 86 0 C 118 0 152 6 176 16 L 176 57 C 176 66 175 72 173 77 Q 148 81 122 84 L 122 86 L 154 120 L 68 73 L 70 71 L 151 56 L 151 37 C 130 29 108 26 88 26 C 68 26 42 30 25 37 L 26 67 L 150 131 L 150 134 C 140 158 119 178 94 190 Q 87 194 80 189 C 68 181 49 167 35 148 C 24 132 12 114 8 95 L 86 167 L 89 167 L 119 141 L 5 82 C 3 77 0 68 0 55 L 0 18 Q 0 15 2 15 Z"
       />
-      <path
-        d="M4.5 12L12 15.25L19.5 12"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M4.5 16.75L12 20L19.5 16.75"
-        stroke="currentColor"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M12 4V20"
-        stroke="currentColor"
-        strokeWidth="1.35"
-        strokeLinecap="round"
-        opacity="0.7"
-      />
-      <circle cx="12" cy="7.25" r="1.5" fill="var(--accent-ember)" />
-      <circle cx="12" cy="15.25" r="1.25" fill="currentColor" />
     </svg>
   );
 }
@@ -140,12 +116,17 @@ export function FloatingNav({
     };
   }, [menuOpen]);
 
-  const handleLinkClick = (target) => {
+  const handleLinkClick = (target, event) => {
+    if (event && !isPlainLeftClick(event)) {
+      setMenuOpen(false);
+      return;
+    }
+    event?.preventDefault();
     setMenuOpen(false);
     if (onNavigate) {
       onNavigate(target);
-    } else if (target.startsWith('#/')) {
-      window.location.hash = target;
+    } else if (target.startsWith('/')) {
+      navigate(target);
     } else {
       const el = document.querySelector(target);
       el?.scrollIntoView({ behavior: 'smooth' });
@@ -162,22 +143,19 @@ export function FloatingNav({
         className={`floating-nav ${isScrolled ? 'is-scrolled' : ''}`.trim()}
       >
         <nav className="floating-nav__inner" aria-label="Primary Navigation">
-          <button
-            type="button"
+          <a
+            href="/"
             className="floating-nav__brand"
-            onClick={() =>
-              handleLinkClick(currentPage === 'landing' ? '#hero' : '#/')
+            onClick={(e) =>
+              handleLinkClick(currentPage === 'landing' ? '#hero' : '/', e)
             }
             aria-label="Schiray Technologies Home"
           >
             <span className="floating-nav__mark">
               <SchirayLogoMark />
             </span>
-            <span className="floating-nav__wordmark">
-              Schiray
-              <span className="floating-nav__dot" aria-hidden="true" />
-            </span>
-          </button>
+            <span className="floating-nav__wordmark">Schiray</span>
+          </a>
 
           <div
             ref={linksContainerRef}
@@ -198,20 +176,20 @@ export function FloatingNav({
             {NAV_ITEMS.map((item, index) => {
               const isActive = item.route === 'career' && isCareerPage;
               return (
-                <button
+                <a
                   key={item.href}
                   ref={(el) => {
                     linkRefs.current[index] = el;
                   }}
-                  type="button"
+                  href={item.href}
                   className={`floating-nav__link ${isActive ? 'is-active' : ''}`}
                   onMouseEnter={() => movePillToIndex(index)}
                   onFocus={() => movePillToIndex(index)}
-                  onClick={() => handleLinkClick(item.href)}
+                  onClick={(e) => handleLinkClick(item.href, e)}
                   aria-current={isActive ? 'page' : undefined}
                 >
                   {item.label}
-                </button>
+                </a>
               );
             })}
           </div>
@@ -227,12 +205,12 @@ export function FloatingNav({
               {isDark ? <Sun size={15} /> : <Moon size={15} />}
             </button>
 
-            <button
-              type="button"
+            <a
+              href="/enquiry"
               className={`rolling-pill rolling-pill--sm rolling-pill--accent floating-nav__cta ${
                 isEnquiryPage ? 'is-active' : ''
               }`}
-              onClick={() => handleLinkClick('#/enquiry')}
+              onClick={(e) => handleLinkClick('/enquiry', e)}
               aria-current={isEnquiryPage ? 'page' : undefined}
             >
               <span className="rolling-pill__clip">
@@ -242,7 +220,7 @@ export function FloatingNav({
                 </span>
               </span>
               <ArrowUpRight size={14} aria-hidden="true" />
-            </button>
+            </a>
 
             <button
               type="button"
@@ -275,13 +253,13 @@ export function FloatingNav({
             {NAV_ITEMS.map((item) => {
               const isActive = item.route === 'career' && isCareerPage;
               return (
-                <button
+                <a
                   key={item.href}
-                  type="button"
+                  href={item.href}
                   className={`floating-nav__drawer-link ${
                     isActive ? 'is-active' : ''
                   }`}
-                  onClick={() => handleLinkClick(item.href)}
+                  onClick={(e) => handleLinkClick(item.href, e)}
                   aria-current={isActive ? 'page' : undefined}
                   tabIndex={menuOpen ? 0 : -1}
                 >
@@ -296,7 +274,7 @@ export function FloatingNav({
                     className="floating-nav__drawer-arrow"
                     aria-hidden="true"
                   />
-                </button>
+                </a>
               );
             })}
           </div>
@@ -313,12 +291,12 @@ export function FloatingNav({
                 <span>{isDark ? 'Light Mode' : 'Dark Mode'}</span>
               </button>
 
-              <button
-                type="button"
+              <a
+                href="/enquiry"
                 className={`rolling-pill rolling-pill--accent floating-nav__drawer-cta ${
                   isEnquiryPage ? 'is-active' : ''
                 }`}
-                onClick={() => handleLinkClick('#/enquiry')}
+                onClick={(e) => handleLinkClick('/enquiry', e)}
                 aria-current={isEnquiryPage ? 'page' : undefined}
                 tabIndex={menuOpen ? 0 : -1}
               >
@@ -329,7 +307,7 @@ export function FloatingNav({
                   </span>
                 </span>
                 <ArrowUpRight size={15} aria-hidden="true" />
-              </button>
+              </a>
             </div>
 
             <div className="floating-nav__drawer-meta">

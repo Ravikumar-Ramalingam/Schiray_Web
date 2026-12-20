@@ -12,6 +12,7 @@ import {
 import { setupSectionAnimations } from '../../animations/gsapEffects';
 import { scrollToTarget } from '../../animations/smoothScroll';
 import { careerMock } from '../../mocks';
+import { navigate } from '../../utils/router';
 import './LandingPage.scss';
 
 function resolveRoleSlug(roleInput) {
@@ -59,7 +60,7 @@ export default function LandingPage({ onNavigate }) {
   const handleSelectRole = useCallback(
     (roleInput) => {
       const slug = resolveRoleSlug(roleInput);
-      const target = slug ? `#/career/${slug}` : '#/career';
+      const target = slug ? `/career/${encodeURIComponent(slug)}` : '/career';
 
       if (typeof onNavigate === 'function') {
         onNavigate(target);
@@ -67,7 +68,7 @@ export default function LandingPage({ onNavigate }) {
       }
 
       if (typeof window !== 'undefined') {
-        window.location.assign(target);
+        navigate(target);
         scrollToTarget(0, { immediate: true });
       }
     },

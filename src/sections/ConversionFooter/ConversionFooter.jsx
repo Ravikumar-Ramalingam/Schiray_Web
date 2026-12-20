@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { App as AntdApp, Button, Input } from 'antd';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
+  ArrowUp,
   ArrowUpRight,
   CheckCircle2,
   Cpu,
@@ -12,6 +14,7 @@ import {
 import { SubmissionModal, ValidationMessage, VistaBackdrop } from '../../components';
 import { validateEmail, validatePersonName } from '../../hooks/useFieldValidation';
 import { submitProjectEnquiry } from '../../services/enquiryService';
+import { isPlainLeftClick, navigate } from '../../utils/router';
 import './ConversionFooter.scss';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -36,8 +39,8 @@ const FOOTER_COLUMNS = [
     title: 'Company & Careers',
     links: [
       { label: 'Open Roles Band', href: '#careers' },
-      { label: 'Full Careers & Specs', href: '#/career' },
-      { label: 'Project Enquiry', href: '#/enquiry' },
+      { label: 'Full Careers & Specs', href: '/career' },
+      { label: 'Project Enquiry', href: '/enquiry' },
       { label: 'Direct Contact', href: '#contact' },
     ],
   },
@@ -74,6 +77,7 @@ export default function ConversionFooter({ onNavigate }) {
   const sendingRef = useRef(false);
   const mountedRef = useRef(true);
   const uid = useId();
+  const { message } = AntdApp.useApp();
 
   const [email, setEmail] = useState('');
   const [touched, setTouched] = useState(false);
@@ -161,13 +165,14 @@ export default function ConversionFooter({ onNavigate }) {
   }, []);
 
   const handleNav = (event, href) => {
+    if (!isPlainLeftClick(event)) return;
     event.preventDefault();
     if (typeof onNavigate === 'function') {
       onNavigate(href);
       return;
     }
-    if (href.startsWith('#/')) {
-      window.location.assign(href);
+    if (href.startsWith('/')) {
+      navigate(href);
       return;
     }
     const target = document.querySelector(href);
@@ -227,6 +232,7 @@ export default function ConversionFooter({ onNavigate }) {
     if (validationError) {
       setFieldError(validationError);
       triggerCapsuleShake();
+      message.warning(validationError);
       return;
     }
 
@@ -243,10 +249,13 @@ export default function ConversionFooter({ onNavigate }) {
       setTouched(false);
       setFieldError('');
       setShakeKey(0);
+      message.success('Quick enquiry logged');
     } catch (err) {
       if (!mountedRef.current) return;
-      setFieldError(err?.message || 'Unable to log request right now. Please try again.');
+      const errMsg = err?.message || 'Unable to log request right now. Please try again.';
+      setFieldError(errMsg);
       triggerCapsuleShake();
+      message.error(errMsg);
     } finally {
       sendingRef.current = false;
       if (mountedRef.current) {
@@ -305,11 +314,12 @@ export default function ConversionFooter({ onNavigate }) {
                   <label htmlFor={`${uid}-quick-email`} className="sr-only">
                     Work email address
                   </label>
-                  <input
+                  <Input
                     ref={emailInputRef}
                     id={`${uid}-quick-email`}
                     name="email"
                     type="email"
+                    variant="borderless"
                     autoComplete="off"
                     placeholder="you@company.com"
                     value={email}
@@ -326,26 +336,16 @@ export default function ConversionFooter({ onNavigate }) {
                       <CheckCircle2 size={16} />
                     </span>
                   )}
-                  <button
-                    type="submit"
-                    disabled={sending}
-                    className={`rolling-pill rolling-pill--ember conversion-footer__capsule-btn ${
-                      sending ? 'is-loading' : ''
-                    }`.trim()}
+                  <Button
+                    type="primary"
+                    htmlType="submit"
+                    loading={sending}
+                    icon={!sending ? <ArrowUpRight size={15} aria-hidden="true" /> : undefined}
+                    iconPlacement="end"
+                    className="conversion-footer__capsule-btn"
                   >
-                    <span className="rolling-pill__track" aria-hidden="true">
-                      <span className="rolling-pill__label">
-                        {sending ? 'Logging' : 'Get in touch'}
-                      </span>
-                      <span className="rolling-pill__label">
-                        {sending ? 'Logging' : 'Get in touch'}
-                      </span>
-                    </span>
-                    <span className="sr-only">
-                      {sending ? 'Logging project enquiry' : 'Get in touch'}
-                    </span>
-                    <ArrowUpRight size={15} aria-hidden="true" />
-                  </button>
+                    {sending ? 'Logging' : 'Get in touch'}
+                  </Button>
                 </div>
 
                 <ValidationMessage
@@ -360,9 +360,9 @@ export default function ConversionFooter({ onNavigate }) {
 
               <div className="conversion-footer__secondary-routes">
                 <a
-                  href="#/enquiry"
+                  href="/enquiry"
                   className="conversion-footer__route-link"
-                  onClick={(e) => handleNav(e, '#/enquiry')}
+                  onClick={(e) => handleNav(e, '/enquiry')}
                 >
                   <span>Rather scope full requirements? Open Project Enquiry</span>
                   <ArrowUpRight size={14} aria-hidden="true" />
@@ -371,9 +371,9 @@ export default function ConversionFooter({ onNavigate }) {
                   ·
                 </span>
                 <a
-                  href="#/career"
+                  href="/career"
                   className="conversion-footer__route-link"
-                  onClick={(e) => handleNav(e, '#/career')}
+                  onClick={(e) => handleNav(e, '/career')}
                 >
                   <span>Explore Open Roles</span>
                   <ArrowUpRight size={14} aria-hidden="true" />
@@ -402,35 +402,10 @@ export default function ConversionFooter({ onNavigate }) {
               onClick={(e) => handleNav(e, '#hero')}
             >
               <span className="conversion-footer__brand-mark" aria-hidden="true">
-                <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <rect
-                    x="3"
-                    y="4"
-                    width="22"
-                    height="5"
-                    rx="2.5"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                  />
-                  <rect
-                    x="6"
-                    y="11.5"
-                    width="16"
-                    height="5"
-                    rx="2.5"
+                <svg viewBox="0 0 176 192" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path
                     fill="currentColor"
-                    fillOpacity="0.24"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                  />
-                  <rect
-                    x="3"
-                    y="19"
-                    width="22"
-                    height="5"
-                    rx="2.5"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
+                    d="M 2 15 C 30 5 60 0 86 0 C 118 0 152 6 176 16 L 176 57 C 176 66 175 72 173 77 Q 148 81 122 84 L 122 86 L 154 120 L 68 73 L 70 71 L 151 56 L 151 37 C 130 29 108 26 88 26 C 68 26 42 30 25 37 L 26 67 L 150 131 L 150 134 C 140 158 119 178 94 190 Q 87 194 80 189 C 68 181 49 167 35 148 C 24 132 12 114 8 95 L 86 167 L 89 167 L 119 141 L 5 82 C 3 77 0 68 0 55 L 0 18 Q 0 15 2 15 Z"
                   />
                 </svg>
               </span>
@@ -443,7 +418,6 @@ export default function ConversionFooter({ onNavigate }) {
             </p>
 
             <div className="conversion-footer__status-pill">
-              <span className="conversion-footer__status-dot" aria-hidden="true" />
               <span>All engineering labs normal</span>
             </div>
           </div>
@@ -484,18 +458,18 @@ export default function ConversionFooter({ onNavigate }) {
               </li>
               <li>
                 <a
-                  href="#/enquiry"
+                  href="/enquiry"
                   className="conversion-footer__col-link"
-                  onClick={(e) => handleNav(e, '#/enquiry')}
+                  onClick={(e) => handleNav(e, '/enquiry')}
                 >
                   Open Scoping Desk
                 </a>
               </li>
               <li>
                 <a
-                  href="#/career"
+                  href="/career"
                   className="conversion-footer__col-link"
-                  onClick={(e) => handleNav(e, '#/career')}
+                  onClick={(e) => handleNav(e, '/career')}
                 >
                   Talent Engineering
                 </a>
@@ -508,9 +482,20 @@ export default function ConversionFooter({ onNavigate }) {
           <p className="conversion-footer__copyright">
             &copy; {currentYear} Schiray Technologies. All rights reserved.
           </p>
-          <span className="conversion-footer__spec-tag">
-            SILICON · RTOS · WIRELESS · CLOUD · ZERO HAND-OFF SEAMS
-          </span>
+          <div className="conversion-footer__legal-right">
+            <span className="conversion-footer__spec-tag">
+              SILICON · RTOS · WIRELESS · CLOUD · ZERO HAND-OFF SEAMS
+            </span>
+            <a
+              href="#hero"
+              className="conversion-footer__back-top"
+              onClick={(e) => handleNav(e, '#hero')}
+              aria-label="Back to top"
+            >
+              <span>Back to top</span>
+              <ArrowUp size={13} aria-hidden="true" />
+            </a>
+          </div>
         </div>
       </div>
 

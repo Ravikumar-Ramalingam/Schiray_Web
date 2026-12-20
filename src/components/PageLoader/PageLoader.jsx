@@ -1,45 +1,54 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import {
-  Cloud,
-  Cpu,
-  Factory,
-  Globe,
-  Radio,
-  ShieldCheck,
-  Smartphone,
-  Terminal,
-} from 'lucide-react';
+import { Cloud, Cpu, Globe, Radio } from 'lucide-react';
 import './PageLoader.scss';
 
 const SERVICE_ICONS = [
   { id: 'embedded-hardware', icon: Cpu, tone: 'amber' },
-  { id: 'edge-firmware', icon: Terminal, tone: 'teal' },
   { id: 'wireless-rf', icon: Radio, tone: 'ember' },
-  { id: 'mobile-apps', icon: Smartphone, tone: 'amber' },
   { id: 'web-platforms', icon: Globe, tone: 'teal' },
-  { id: 'iot-cloud', icon: Cloud, tone: 'ember' },
-  { id: 'industrial-edge', icon: Factory, tone: 'amber' },
-  { id: 'security-ota', icon: ShieldCheck, tone: 'teal' },
+  { id: 'iot-cloud', icon: Cloud, tone: 'amber' },
 ];
 
-const TOTAL_BOOT_SECONDS = 4.56;
-const EXIT_DURATION_SECONDS = 0.44;
-const SAFETY_TIMEOUT_MS = 5250;
+const ICONS_TOTAL_SECONDS = 2.68;
+const TOTAL_BOOT_SECONDS = ICONS_TOTAL_SECONDS;
+const EXIT_DURATION_SECONDS = 0.32;
+const SAFETY_TIMEOUT_MS = 3800;
 
 function prefersReducedMotion() {
   if (typeof window === 'undefined' || !window.matchMedia) return false;
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+let activeLoaderCount = 0;
+let savedBodyOverflow = '';
+
+function acquireBodyScrollLock() {
+  if (typeof document === 'undefined') return;
+  if (activeLoaderCount === 0) {
+    savedBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+  }
+  activeLoaderCount += 1;
+}
+
+function releaseBodyScrollLock() {
+  if (typeof document === 'undefined' || activeLoaderCount === 0) return;
+  activeLoaderCount -= 1;
+  if (activeLoaderCount === 0) {
+    document.body.style.overflow = savedBodyOverflow;
+  }
+}
+
 export function PageLoader({
-  variant = 'fullscreen',
-  label = 'Loading view',
+  persist = false,
+  label = 'Loading application',
   onComplete,
 }) {
   const [isDone, setIsDone] = useState(false);
 
   const overlayRef = useRef(null);
+  const ambientRef = useRef(null);
   const stageRef = useRef(null);
   const onCompleteRef = useRef(onComplete);
 
@@ -47,68 +56,111 @@ export function PageLoader({
     onCompleteRef.current = onComplete;
   }, [onComplete]);
 
-  const isFullscreenActive = variant === 'fullscreen' && !isDone;
+  const isActive = persist || !isDone;
 
   useEffect(() => {
-    if (!isFullscreenActive) return undefined;
+    if (!isActive) return undefined;
 
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
+    acquireBodyScrollLock();
     return () => {
-      document.body.style.overflow = prevOverflow;
+      releaseBodyScrollLock();
     };
-  }, [isFullscreenActive]);
+  }, [isActive]);
 
   useEffect(() => {
-    if (variant !== 'fullscreen' || isDone) return undefined;
+    if (!isActive) return undefined;
 
     const overlayEl = overlayRef.current;
+    const ambientEl = ambientRef.current;
     const stageEl = stageRef.current;
-    if (!overlayEl || !stageEl) return undefined;
+    if (!overlayEl || !ambientEl || !stageEl) return undefined;
 
     let cancelled = false;
+    let safetyTimeoutId = 0;
 
     const finish = () => {
-      if (cancelled) return;
+      if (cancelled || persist) return;
       cancelled = true;
       window.clearTimeout(safetyTimeoutId);
       setIsDone(true);
       onCompleteRef.current?.();
     };
 
-    const safetyTimeoutId = window.setTimeout(finish, SAFETY_TIMEOUT_MS);
+    if (!persist) {
+      safetyTimeoutId = window.setTimeout(finish, SAFETY_TIMEOUT_MS);
+    }
 
     const ctx = gsap.context(() => {
+      const ambientIcons = Array.from(
+        ambientEl.querySelectorAll('.page-loader__ambient-icon')
+      );
       const icons = Array.from(stageEl.querySelectorAll('.page-loader__icon-card'));
       if (icons.length === 0) {
-        finish();
+        if (!persist) {
+          finish();
+        }
         return;
       }
 
       if (prefersReducedMotion()) {
+        gsap.set(ambientIcons, { autoAlpha: 0 });
         gsap.set(icons, { autoAlpha: 0 });
-        gsap.set(icons[0], { autoAlpha: 1, scale: 1, z: 0 });
-        overlayEl.style.pointerEvents = 'none';
-        gsap.to(overlayEl, {
-          autoAlpha: 0,
-          duration: 0.2,
-          ease: 'power1.out',
-          onComplete: finish,
-        });
+        gsap.set(icons[0], { autoAlpha: 1, scale: 1 });
+        if (!persist) {
+          overlayEl.style.pointerEvents = 'none';
+          gsap.to(overlayEl, {
+            autoAlpha: 0,
+            duration: 0.2,
+            ease: 'power1.out',
+            onComplete: finish,
+          });
+        }
         return;
       }
 
-      gsap.set(icons, { autoAlpha: 0, scale: 0.22, z: -280 });
+      gsap.set(ambientIcons, { autoAlpha: 0, scale: 0.94, force3D: true });
+      gsap.set(icons, { autoAlpha: 0, scale: 0.9, force3D: true });
 
-      const slotDuration = TOTAL_BOOT_SECONDS / SERVICE_ICONS.length;
+      /* Continuous very-low-opacity ambient background icon cycle */
+      if (ambientIcons.length > 0) {
+        const ambientSlot = 0.67;
+        const ambientTl = gsap.timeline({ repeat: -1 });
+        ambientIcons.forEach((bgIconEl, idx) => {
+          const start = idx * ambientSlot;
+          ambientTl
+            .to(
+              bgIconEl,
+              {
+                autoAlpha: 0.085,
+                scale: 1,
+                duration: ambientSlot * 0.45,
+                ease: 'sine.inOut',
+                force3D: true,
+              },
+              start
+            )
+            .to(
+              bgIconEl,
+              {
+                autoAlpha: 0,
+                scale: 1.04,
+                duration: ambientSlot * 0.55,
+                ease: 'sine.inOut',
+                force3D: true,
+              },
+              start + ambientSlot * 0.55
+            );
+        });
+      }
+
+      const slotDuration = ICONS_TOTAL_SECONDS / SERVICE_ICONS.length;
       const enterDuration = slotDuration * 0.42;
-      const holdDuration = slotDuration * 0.3;
-      const leaveDuration = slotDuration * 0.28;
+      const holdDuration = slotDuration * 0.26;
+      const leaveDuration = slotDuration * 0.32;
 
-      const tl = gsap.timeline({
-        onComplete: finish,
-      });
+      const tl = gsap.timeline(
+        persist ? { repeat: -1 } : { onComplete: finish }
+      );
 
       icons.forEach((iconEl, idx) => {
         const startTime = idx * slotDuration;
@@ -117,33 +169,36 @@ export function PageLoader({
           {
             autoAlpha: 1,
             scale: 1,
-            z: 0,
             duration: enterDuration,
-            ease: 'power3.out',
+            ease: 'power2.out',
+            force3D: true,
           },
           startTime
         ).to(
           iconEl,
           {
             autoAlpha: 0,
-            scale: 1.18,
-            z: 80,
+            scale: 1.04,
             duration: leaveDuration,
-            ease: 'power2.in',
+            ease: 'sine.inOut',
+            force3D: true,
           },
           startTime + enterDuration + holdDuration
         );
       });
 
-      tl.set(overlayEl, { pointerEvents: 'none' }, TOTAL_BOOT_SECONDS).to(
-        overlayEl,
-        {
-          autoAlpha: 0,
-          duration: EXIT_DURATION_SECONDS,
-          ease: 'power2.inOut',
-        },
-        TOTAL_BOOT_SECONDS
-      );
+      if (!persist) {
+        tl.set(overlayEl, { pointerEvents: 'none' }, TOTAL_BOOT_SECONDS).to(
+          overlayEl,
+          {
+            autoAlpha: 0,
+            duration: EXIT_DURATION_SECONDS,
+            ease: 'sine.inOut',
+            force3D: true,
+          },
+          TOTAL_BOOT_SECONDS
+        );
+      }
     }, overlayRef);
 
     return () => {
@@ -151,28 +206,9 @@ export function PageLoader({
       window.clearTimeout(safetyTimeoutId);
       ctx.revert();
     };
-  }, [variant, isDone]);
+  }, [isActive, persist]);
 
-  if (variant === 'inline') {
-    return (
-      <div
-        className="page-loader page-loader--inline min-h-[70vh]"
-        role="status"
-        aria-live="polite"
-        aria-label={label}
-      >
-        <div className="page-loader__card">
-          <span className="page-loader__inline-label">{label}</span>
-
-          <div className="page-loader__sweep-track" aria-hidden="true">
-            <span className="page-loader__sweep-bar" />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (isDone) {
+  if (!isActive) {
     return null;
   }
 
@@ -182,8 +218,19 @@ export function PageLoader({
       className="page-loader page-loader--fullscreen"
       role="status"
       aria-live="polite"
-      aria-label="Loading application"
+      aria-label={label}
     >
+      <div ref={ambientRef} className="page-loader__ambient" aria-hidden="true">
+        {SERVICE_ICONS.map(({ id, icon: IconComponent, tone }) => (
+          <div
+            key={`ambient-${id}`}
+            className={`page-loader__ambient-icon page-loader__ambient-icon--${tone}`}
+          >
+            <IconComponent size={220} strokeWidth={1.1} />
+          </div>
+        ))}
+      </div>
+
       <div className="page-loader__content">
         <div ref={stageRef} className="page-loader__stage" aria-hidden="true">
           {SERVICE_ICONS.map(({ id, icon: IconComponent, tone }) => (
@@ -191,12 +238,10 @@ export function PageLoader({
               key={id}
               className={`page-loader__icon-card page-loader__icon-card--${tone}`}
             >
-              <IconComponent size={54} strokeWidth={1.6} />
+              <IconComponent size={56} strokeWidth={1.6} />
             </div>
           ))}
         </div>
-
-        <span className="page-loader__wordmark">SCHIRAY</span>
       </div>
     </div>
   );

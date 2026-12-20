@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
@@ -347,6 +347,8 @@ function buildSmoothWavePath(points, phaseShift = 0) {
     .join(' ');
 }
 
+const INITIAL_TIME = 4.5;
+
 function formatClock(sec) {
   const clamped = Math.max(0, Math.min(TOTAL_DURATION, sec));
   const whole = Math.floor(clamped);
@@ -354,14 +356,20 @@ function formatClock(sec) {
   return `00:${String(whole).padStart(2, '0')}.${tenths}`;
 }
 
-function EqualizerBars({ bars, isPlaying, prefersReduced, currentTime, seed = 0, dense = false }) {
+function getStageIndexForTime(time) {
+  const idx = ARCHITECTURE_STAGES.findIndex(
+    (stage) => time >= stage.start && time < stage.end
+  );
+  return idx === -1 ? ARCHITECTURE_STAGES.length - 1 : idx;
+}
+
+function EqualizerBars({ bars, dense = false, barRefs }) {
   return (
     <div
       className={`iiot-eq ${dense ? 'iiot-eq--dense' : ''}`}
       aria-hidden="true"
     >
       {bars.map((bar, idx) => {
-        const base = typeof bar === 'number' ? bar : bar.h;
         const tone =
           typeof bar === 'number'
             ? idx % 5 === 2
@@ -370,16 +378,13 @@ function EqualizerBars({ bars, isPlaying, prefersReduced, currentTime, seed = 0,
                 ? 'muted'
                 : 'ember'
             : bar.tone;
-        const mod =
-          isPlaying && !prefersReduced
-            ? 0.72 + 0.28 * Math.abs(Math.sin(currentTime * 4.2 + idx * 0.65 + seed))
-            : 1;
-        const heightPct = Math.round(base * mod * 100);
         return (
           <span
             key={idx}
+            ref={(node) => {
+              if (barRefs) barRefs[idx] = node;
+            }}
             className={`iiot-eq__bar is-${tone}`}
-            style={{ height: `${heightPct}%` }}
           />
         );
       })}
@@ -392,7 +397,21 @@ export default function PlatformWorkflowTabs() {
   const windowRef = useRef(null);
   const userPausedRef = useRef(false);
 
-  const [currentTime, setCurrentTime] = useState(4.5);
+  const timeRef = useRef(INITIAL_TIME);
+  const isPlayingRef = useRef(false);
+  const prefersReducedRef = useRef(false);
+  const stageIndexRef = useRef(getStageIndexForTime(INITIAL_TIME));
+  const clockRef = useRef(null);
+  const scrubRef = useRef(null);
+  const waveBarRefs = useRef([]);
+  const wireRefs = useRef([]);
+  const sensorPathRefs = useRef([]);
+  const sparkLineRef = useRef(null);
+  const chipRefs = useRef([]);
+  // Stable arrays for equalizer bar nodes: 4 edge node groups + 1 anomaly group
+  const eqGroups = useMemo(() => [...GATEWAY_NODES.map(() => []), []], []);
+
+  const [stageIndex, setStageIndex] = useState(() => getStageIndexForTime(INITIAL_TIME));
   const [isPlaying, setIsPlaying] = useState(false);
   const [prefersReduced, setPrefersReduced] = useState(() =>
     typeof window !== 'undefined'
@@ -402,6 +421,103 @@ export default function PlatformWorkflowTabs() {
   const [selectedFocus, setSelectedFocus] = useState(null);
 
   const sparkPath = useMemo(() => buildSparklinePath(SPARKLINE_POINTS), []);
+
+  // Paint all time-driven visuals straight to the DOM so playback never re-renders React
+  const paintTimeline = useCallback(
+    (rawTime, { playing = isPlayingRef.current, reduced = prefersReducedRef.current } = {}) => {
+      const time = Math.max(0, Math.min(TOTAL_DURATION, rawTime));
+      const ratio = time / TOTAL_DURATION;
+      const animate = playing && !reduced;
+
+      if (clockRef.current) {
+        clockRef.current.textContent = formatClock(time);
+      }
+      if (scrubRef.current) {
+        scrubRef.current.value = String(time);
+        scrubRef.current.setAttribute('aria-valuetext', formatClock(time));
+      }
+
+      WAVEFORM_WEIGHTS.forEach((weight, idx) => {
+        const el = waveBarRefs.current[idx];
+        if (!el) return;
+        const barRatio = idx / (WAVEFORM_WEIGHTS.length - 1);
+        el.classList.toggle('is-passed', barRatio <= ratio);
+        const mod = animate
+          ? 0.72 + 0.28 * Math.abs(Math.sin(time * 4.5 + idx * 0.7))
+          : 1;
+        el.style.height = `${Math.round(weight * mod * 100)}%`;
+      });
+
+      const pulseBaseOffset = reduced ? 0 : -(time * 40);
+      DIAGRAM_WIRES.forEach((wire, idx) => {
+        const group = wireRefs.current[idx];
+        if (!group) return;
+        const offset = String(pulseBaseOffset - wire.phase);
+        if (group.glow) group.glow.style.strokeDashoffset = offset;
+        if (group.pulse) group.pulse.style.strokeDashoffset = offset;
+      });
+
+      GATEWAY_NODES.forEach((node, gIdx) => {
+        const nodes = eqGroups[gIdx];
+        if (!nodes) return;
+        const seed = gIdx * 1.1;
+        node.bars.forEach((bar, i) => {
+          const el = nodes[i];
+          if (!el) return;
+          const mod = animate
+            ? 0.72 + 0.28 * Math.abs(Math.sin(time * 4.2 + i * 0.65 + seed))
+            : 1;
+          el.style.height = `${Math.round(bar * mod * 100)}%`;
+        });
+      });
+
+      const anomalyNodes = eqGroups[4];
+      if (anomalyNodes) {
+        ANOMALY_BARS.forEach((bar, i) => {
+          const el = anomalyNodes[i];
+          if (!el) return;
+          const mod = animate
+            ? 0.72 + 0.28 * Math.abs(Math.sin(time * 4.2 + i * 0.65 + 2.1))
+            : 1;
+          el.style.height = `${Math.round(bar.h * mod * 100)}%`;
+        });
+      }
+
+      FIELD_SENSORS.forEach((sensor, idx) => {
+        const el = sensorPathRefs.current[idx];
+        if (!el) return;
+        const wavePhase = animate ? time * 3.8 + idx * 1.2 : 0;
+        el.setAttribute('d', buildSmoothWavePath(sensor.points, wavePhase));
+      });
+
+      if (sparkLineRef.current) {
+        sparkLineRef.current.style.strokeDashoffset = String(Math.max(0, 100 - ratio * 100));
+      }
+
+      RECALLED_CHIPS.forEach((chip, idx) => {
+        const el = chipRefs.current[idx];
+        if (el) el.classList.toggle('is-visible', time >= chip.at);
+      });
+    },
+    [eqGroups]
+  );
+
+  const syncStageForTime = useCallback((time) => {
+    const nextIdx = getStageIndexForTime(time);
+    if (nextIdx !== stageIndexRef.current) {
+      stageIndexRef.current = nextIdx;
+      setStageIndex(nextIdx);
+    }
+  }, []);
+
+  useEffect(() => {
+    isPlayingRef.current = isPlaying;
+  }, [isPlaying]);
+
+  useEffect(() => {
+    prefersReducedRef.current = prefersReduced;
+    paintTimeline(timeRef.current, { reduced: prefersReduced });
+  }, [prefersReduced, paintTimeline]);
 
   // Track prefers-reduced-motion dynamically
   useEffect(() => {
@@ -483,41 +599,31 @@ export default function PlatformWorkflowTabs() {
     return () => observer.disconnect();
   }, [prefersReduced]);
 
-  // Playback ticker
+  // Playback ticker: paint straight to the DOM, no React state update per tick
   useEffect(() => {
     if (!isPlaying || prefersReduced) return undefined;
 
     const tickMs = 50;
     const timer = window.setInterval(() => {
-      setCurrentTime((prev) => {
-        const next = prev + tickMs / 1000;
-        if (next >= TOTAL_DURATION) {
-          return 0;
-        }
-        return next;
-      });
+      let next = timeRef.current + tickMs / 1000;
+      if (next >= TOTAL_DURATION) {
+        next = 0;
+      }
+      timeRef.current = next;
+      syncStageForTime(next);
+      paintTimeline(next, { playing: true });
     }, tickMs);
 
     return () => window.clearInterval(timer);
-  }, [isPlaying, prefersReduced]);
+  }, [isPlaying, prefersReduced, syncStageForTime, paintTimeline]);
 
-  const activeStage = useMemo(() => {
-    return (
-      ARCHITECTURE_STAGES.find((stage) => currentTime >= stage.start && currentTime < stage.end) ||
-      ARCHITECTURE_STAGES[ARCHITECTURE_STAGES.length - 1]
-    );
-  }, [currentTime]);
+  // Initial paint once the section is mounted
+  useEffect(() => {
+    paintTimeline(timeRef.current);
+  }, [paintTimeline]);
 
-  const progressRatio = currentTime / TOTAL_DURATION;
-  const isResolved = currentTime >= 12.0;
-  const activeDotIndex = Math.min(
-    SPARKLINE_POINTS.length - 1,
-    Math.floor(progressRatio * (SPARKLINE_POINTS.length - 1))
-  );
-  const activeDot = SPARKLINE_POINTS[activeDotIndex];
-
-  // Continuous seam-free pulse offset (15s * 40 = 600, exact multiple of 100)
-  const pulseBaseOffset = prefersReduced ? 0 : -(currentTime * 40);
+  const activeStage = ARCHITECTURE_STAGES[stageIndex];
+  const isResolved = activeStage.id === 'cloud';
   const activeUnitId = selectedFocus?.unitId ?? null;
   const displayNodeHeader = selectedFocus?.unitLabel
     ? `CNC-5A · ${selectedFocus.unitLabel.toUpperCase()}`
@@ -539,7 +645,9 @@ export default function PlatformWorkflowTabs() {
   const handleRestart = () => {
     userPausedRef.current = false;
     setSelectedFocus(null);
-    setCurrentTime(0);
+    timeRef.current = 0;
+    syncStageForTime(0);
+    paintTimeline(0, { playing: !prefersReduced });
     if (!prefersReduced) {
       setIsPlaying(true);
     }
@@ -548,14 +656,19 @@ export default function PlatformWorkflowTabs() {
   const handleScrub = (event) => {
     const val = Number(event.target.value);
     setSelectedFocus(null);
-    setCurrentTime(val);
+    timeRef.current = val;
+    syncStageForTime(val);
+    paintTimeline(val);
   };
 
   const handleSelectUnit = (stageId, unitId = null, unitLabel = null, temp = null, vibrate = null) => {
     const stage = ARCHITECTURE_STAGES.find((item) => item.id === stageId) || ARCHITECTURE_STAGES[0];
     userPausedRef.current = true;
     setIsPlaying(false);
-    setCurrentTime(stage.start + 0.6);
+    const nextTime = stage.start + 0.6;
+    timeRef.current = nextTime;
+    syncStageForTime(nextTime);
+    paintTimeline(nextTime, { playing: false });
     setSelectedFocus(
       unitId
         ? { stageId, unitId, unitLabel, temp, vibrate }
@@ -573,7 +686,6 @@ export default function PlatformWorkflowTabs() {
       <div className="telemetry-section__container">
         <header className="telemetry-header pwt-reveal">
           <div className="telemetry-header__kicker">
-            <span className="telemetry-header__dot" aria-hidden="true" />
             <span>LIVE DIAGNOSTICS</span>
           </div>
 
@@ -604,7 +716,6 @@ export default function PlatformWorkflowTabs() {
                 >
                   <span className="telemetry-player__top">
                     <span className="telemetry-player__identity">
-                      <span className="telemetry-player__pulse" aria-hidden="true" />
                       <span className="telemetry-player__meta">
                         <span className="telemetry-player__node">
                           Edge Gateway · Plant Line X
@@ -615,8 +726,7 @@ export default function PlatformWorkflowTabs() {
                       </span>
                     </span>
                     <span className="telemetry-player__clock" aria-live="off">
-                      <span className="telemetry-player__clock-dot" aria-hidden="true" />
-                      <span>{formatClock(currentTime)}</span>
+                      <span ref={clockRef}>{formatClock(INITIAL_TIME)}</span>
                     </span>
                   </span>
 
@@ -624,25 +734,20 @@ export default function PlatformWorkflowTabs() {
                   <span className="telemetry-waveform" aria-hidden="true">
                     {WAVEFORM_WEIGHTS.map((weight, idx) => {
                       const barRatio = idx / (WAVEFORM_WEIGHTS.length - 1);
-                      const isPassed = barRatio <= progressRatio;
                       const barStage =
                         ARCHITECTURE_STAGES.find(
                           (stage) =>
                             barRatio * TOTAL_DURATION >= stage.start &&
                             barRatio * TOTAL_DURATION < stage.end
                         ) || ARCHITECTURE_STAGES[ARCHITECTURE_STAGES.length - 1];
-                      const mod =
-                        isPlaying && !prefersReduced
-                          ? 0.72 + 0.28 * Math.abs(Math.sin(currentTime * 4.5 + idx * 0.7))
-                          : 1;
-                      const heightPct = Math.round(weight * mod * 100);
 
                       return (
                         <span
                           key={idx}
-                          className={`telemetry-waveform__bar is-${barStage.role} ${isPassed ? 'is-passed' : ''
-                            }`}
-                          style={{ height: `${heightPct}%` }}
+                          ref={(node) => {
+                            waveBarRefs.current[idx] = node;
+                          }}
+                          className={`telemetry-waveform__bar is-${barStage.role}`}
                         />
                       );
                     })}
@@ -664,7 +769,7 @@ export default function PlatformWorkflowTabs() {
                       fill="none"
                       aria-hidden="true"
                     >
-                      {DIAGRAM_WIRES.map((wire) => {
+                      {DIAGRAM_WIRES.map((wire, wireIdx) => {
                         const isStageLit = activeStage.id === wire.stage;
                         return (
                           <g
@@ -678,22 +783,26 @@ export default function PlatformWorkflowTabs() {
                             {!prefersReduced && (
                               <>
                                 <path
+                                  ref={(node) => {
+                                    const groups = wireRefs.current;
+                                    if (!groups[wireIdx]) groups[wireIdx] = {};
+                                    groups[wireIdx].glow = node;
+                                  }}
                                   d={wire.d}
                                   className={`iiot-wire__glow is-${wire.tone}`}
                                   pathLength="100"
-                                  style={{
-                                    strokeDasharray: '18 82',
-                                    strokeDashoffset: pulseBaseOffset - wire.phase,
-                                  }}
+                                  style={{ strokeDasharray: '18 82' }}
                                 />
                                 <path
+                                  ref={(node) => {
+                                    const groups = wireRefs.current;
+                                    if (!groups[wireIdx]) groups[wireIdx] = {};
+                                    groups[wireIdx].pulse = node;
+                                  }}
                                   d={wire.d}
                                   className={`iiot-wire__pulse is-${wire.tone}`}
                                   pathLength="100"
-                                  style={{
-                                    strokeDasharray: '13 87',
-                                    strokeDashoffset: pulseBaseOffset - wire.phase,
-                                  }}
+                                  style={{ strokeDasharray: '13 87' }}
                                 />
                               </>
                             )}
@@ -722,18 +831,14 @@ export default function PlatformWorkflowTabs() {
                           aria-pressed={isStageActive || isUnitSelected}
                         >
                           <div className="iiot-card__head">
-                            <span className="iiot-dot is-teal" aria-hidden="true" />
                             <span className="iiot-card__title">{node.label}</span>
                           </div>
                           <span className="iiot-card__divider" aria-hidden="true" />
                           <div className="iiot-card__capsule is-compact">
                             <EqualizerBars
                               bars={node.bars}
-                              isPlaying={isPlaying}
-                              prefersReduced={prefersReduced}
-                              currentTime={currentTime}
-                              seed={idx * 1.1}
                               dense
+                              barRefs={eqGroups[idx]}
                             />
                           </div>
                         </button>
@@ -744,9 +849,6 @@ export default function PlatformWorkflowTabs() {
                     {FIELD_SENSORS.map((sensor, idx) => {
                       const isStageActive = activeStage.id === 'sensors';
                       const isUnitSelected = activeUnitId === sensor.id;
-                      const wavePhase =
-                        isPlaying && !prefersReduced ? currentTime * 3.8 + idx * 1.2 : 0;
-                      const wavePath = buildSmoothWavePath(sensor.points, wavePhase);
 
                       return (
                         <button
@@ -766,7 +868,6 @@ export default function PlatformWorkflowTabs() {
                           aria-pressed={isStageActive || isUnitSelected}
                         >
                           <div className="iiot-card__head">
-                            <span className="iiot-dot is-amber" aria-hidden="true" />
                             <span className="iiot-card__title">{sensor.label}</span>
                           </div>
                           <div className="iiot-card__capsule is-wave">
@@ -776,7 +877,13 @@ export default function PlatformWorkflowTabs() {
                               fill="none"
                               aria-hidden="true"
                             >
-                              <path d={wavePath} className="iiot-sensor-wave__line" />
+                              <path
+                                ref={(node) => {
+                                  sensorPathRefs.current[idx] = node;
+                                }}
+                                d={buildSmoothWavePath(sensor.points, 0)}
+                                className="iiot-sensor-wave__line"
+                              />
                             </svg>
                           </div>
                         </button>
@@ -792,17 +899,13 @@ export default function PlatformWorkflowTabs() {
                       aria-pressed={activeStage.id === 'anomaly'}
                     >
                       <div className="iiot-card__head">
-                        <span className="iiot-dot is-teal" aria-hidden="true" />
                         <span className="iiot-card__title">IIoT Anomaly Gateway Node</span>
                       </div>
                       <span className="iiot-card__divider" aria-hidden="true" />
                       <div className="iiot-card__capsule">
                         <EqualizerBars
                           bars={ANOMALY_BARS}
-                          isPlaying={isPlaying}
-                          prefersReduced={prefersReduced}
-                          currentTime={currentTime}
-                          seed={2.1}
+                          barRefs={eqGroups[4]}
                         />
                       </div>
                     </button>
@@ -842,15 +945,16 @@ export default function PlatformWorkflowTabs() {
                   </button>
 
                   <input
+                    ref={scrubRef}
                     type="range"
                     min={0}
                     max={TOTAL_DURATION}
                     step={0.1}
-                    value={currentTime}
+                    defaultValue={INITIAL_TIME}
                     onChange={handleScrub}
                     className="telemetry-scrub"
                     aria-label="Scrub diagnostic trace timeline"
-                    aria-valuetext={formatClock(currentTime)}
+                    aria-valuetext={formatClock(INITIAL_TIME)}
                   />
 
                   <button
@@ -881,7 +985,6 @@ export default function PlatformWorkflowTabs() {
                     LIVE NODE STATUS
                   </span>
                   <span className={`telemetry-context__live is-${activeStage.statusTone}`}>
-                    <span className="telemetry-context__live-dot" aria-hidden="true" />
                     {activeStage.status}
                   </span>
                 </div>
@@ -932,13 +1035,14 @@ export default function PlatformWorkflowTabs() {
 
                 {/* Compact Edge Hardware Metrics */}
                 <div className="telemetry-chips">
-                  {RECALLED_CHIPS.map((chip) => {
-                    const isVisible = currentTime >= chip.at;
+                  {RECALLED_CHIPS.map((chip, idx) => {
                     return (
                       <div
                         key={chip.id}
-                        className={`telemetry-chip is-${chip.tone} ${isVisible ? 'is-visible' : ''
-                          }`}
+                        ref={(node) => {
+                          chipRefs.current[idx] = node;
+                        }}
+                        className={`telemetry-chip is-${chip.tone}`}
                       >
                         <span className="telemetry-chip__label">{chip.label}</span>
                         <span className="telemetry-chip__val">{chip.value}</span>
@@ -972,20 +1076,12 @@ export default function PlatformWorkflowTabs() {
                     </defs>
                     <path d={sparkPath} className="telemetry-spark__track" />
                     <path
+                      ref={sparkLineRef}
                       d={sparkPath}
                       className="telemetry-spark__line"
                       stroke="url(#schiraySparkGrad)"
                       pathLength="100"
-                      style={{
-                        strokeDasharray: 100,
-                        strokeDashoffset: Math.max(0, 100 - progressRatio * 100),
-                      }}
-                    />
-                    <circle
-                      cx={activeDot[0]}
-                      cy={activeDot[1]}
-                      r="4"
-                      className="telemetry-spark__dot"
+                      style={{ strokeDasharray: 100 }}
                     />
                   </svg>
 

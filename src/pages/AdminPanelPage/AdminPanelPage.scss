@@ -1,0 +1,602 @@
+@use '../../styles/mixins';
+
+/* Shared Utility Controls */
+.admin-panel__utility-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.admin-panel__utility-btn {
+  @include mixins.press-feedback(0.97);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.44rem 0.85rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 180ms ease, color 180ms ease, background-color 180ms ease;
+
+  &:hover {
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+  }
+}
+
+/* =========================================================
+   Split-Screen Admin Login
+   ========================================================= */
+.admin-login {
+  display: grid;
+  grid-template-columns: minmax(340px, 46%) 1fr;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: var(--bg-base);
+  font-family: var(--font-sans);
+
+  @include mixins.tablet {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Left Brand / Console Pane */
+.admin-login__brand-pane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 3.5rem clamp(2rem, 5vw, 4.25rem);
+  background:
+    radial-gradient(circle at 18% 18%, var(--accent-ember-glow) 0%, transparent 52%),
+    radial-gradient(circle at 85% 85%, var(--accent-glow) 0%, transparent 54%),
+    var(--bg-elevated);
+  border-right: 1px solid var(--border-subtle);
+  overflow: hidden;
+
+  @include mixins.tablet {
+    padding: 2.5rem 1.5rem;
+    border-right: none;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+}
+
+.admin-login__brand-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(var(--border-strong) 1px, transparent 1px);
+  background-size: 24px 24px;
+  opacity: 0.45;
+  mask-image: linear-gradient(155deg, rgba(0, 0, 0, 0.9) 10%, rgba(0, 0, 0, 0.15) 95%);
+}
+
+.admin-login__brand-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2.25rem;
+  max-width: 440px;
+
+  @include mixins.tablet {
+    max-width: 100%;
+    gap: 1.5rem;
+  }
+}
+
+.admin-login__brand-mark {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.admin-login__logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 0.8rem;
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
+}
+
+.admin-login__brand-eyebrow {
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--accent-primary);
+}
+
+.admin-login__brand-title {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 3.6vw, 2.85rem);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: 0.04em;
+  color: var(--text-primary);
+
+  span {
+    display: block;
+    margin-top: 0.35rem;
+    font-size: clamp(1.15rem, 1.9vw, 1.45rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--accent-primary);
+  }
+}
+
+.admin-login__brand-desc {
+  margin: 0;
+  font-size: 0.96rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.admin-login__features {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.admin-login__feature {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  padding: 0.85rem 1rem;
+  border-radius: 0.9rem;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-base);
+}
+
+.admin-login__feature-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 0.6rem;
+  background-color: var(--accent-glow);
+  color: var(--accent-primary);
+}
+
+.admin-login__feature-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+
+  strong {
+    font-family: var(--font-display);
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  span {
+    font-size: 0.82rem;
+    line-height: 1.4;
+    color: var(--text-secondary);
+  }
+}
+
+/* Right Login Form Pane */
+.admin-login__form-pane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4.5rem 2rem 2.5rem;
+  background-color: var(--bg-base);
+
+  @include mixins.mobile {
+    padding: 4.25rem 1.25rem 2rem;
+  }
+}
+
+.admin-login__floating-bar {
+  position: absolute;
+  top: 1.5rem;
+  right: 1.75rem;
+
+  @include mixins.mobile {
+    top: 1rem;
+    right: 1.25rem;
+  }
+}
+
+.admin-login__form-shell {
+  width: 100%;
+  max-width: 400px;
+}
+
+.admin-login__form-head {
+  margin-bottom: 1.75rem;
+}
+
+.admin-login__console-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.28rem 0.7rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--accent-glow);
+  color: var(--accent-primary);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.admin-login__form-title {
+  margin: 0.85rem 0 0.35rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.55rem, 2.5vw, 1.9rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.admin-login__form-sub {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.admin-login__form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.admin-login__otp {
+  display: flex;
+  width: 100%;
+  gap: 0.75rem;
+
+  .ant-otp-input {
+    flex: 1 1 0;
+    width: auto;
+    height: 52px;
+    border-radius: 12px;
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 700;
+    text-align: center;
+  }
+}
+
+.admin-login__submit {
+  margin-top: 0.35rem;
+}
+
+/* =========================================================
+   Authenticated Admin Console
+   ========================================================= */
+.admin-console {
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 1.5rem 0 4rem;
+  background-color: var(--bg-base);
+  font-family: var(--font-sans);
+}
+
+.admin-console__shell {
+  @include mixins.container(1240px, 1.5rem);
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.admin-console__topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.admin-console__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.admin-console__logo {
+  width: 32px;
+  height: 32px;
+  border-radius: 0.55rem;
+  border: 1px solid var(--border-strong);
+}
+
+.admin-console__brand-meta {
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-console__brand-name {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--text-primary);
+}
+
+.admin-console__brand-sub {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.admin-console__top-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.admin-console__toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1.15rem;
+  padding: 1.35rem 1.5rem;
+  border-radius: 1rem;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-elevated);
+}
+
+.admin-console__title {
+  margin: 0 0 0.25rem;
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 2.6vw, 1.85rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.admin-console__subtitle {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+
+  code {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    color: var(--accent-primary);
+  }
+}
+
+.admin-console__toolbar-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.admin-console__kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.9rem;
+
+  @include mixins.mobile {
+    grid-template-columns: 1fr;
+  }
+}
+
+.admin-console__kpi {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  border-radius: 0.95rem;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-elevated);
+}
+
+.admin-console__kpi-label {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.admin-console__kpi-value {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: var(--text-primary);
+
+  &.is-active {
+    color: var(--signal-teal);
+  }
+
+  &.is-muted {
+    color: var(--text-muted);
+  }
+}
+
+.admin-panel__banner,
+.admin-panel__alert {
+  border-radius: 0.85rem;
+}
+
+/* Table */
+.admin-panel__table-card {
+  border-radius: 1rem;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-elevated);
+  overflow: hidden;
+
+  .ant-card-body {
+    padding: 0.4rem 0.65rem;
+  }
+}
+
+.admin-panel__role-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.admin-panel__role-title {
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.admin-panel__role-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.85rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+  }
+}
+
+.admin-panel__dept-tag,
+.admin-panel__status-tag {
+  border-radius: 9999px;
+  font-weight: 600;
+}
+
+.admin-panel__status-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.admin-panel__row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Form fields */
+.admin-panel__field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  width: 100%;
+
+  .ant-select {
+    width: 100%;
+  }
+}
+
+.admin-panel__label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Modal */
+.admin-panel__role-modal {
+  .ant-modal-content,
+  .ant-modal-container {
+    display: flex;
+    flex-direction: column;
+    max-height: 90vh;
+    max-height: 90dvh;
+    overflow: hidden;
+    border: 1px solid var(--border-strong);
+    border-radius: 1.25rem !important;
+    padding: 1.75rem !important;
+
+    @include mixins.mobile {
+      padding: 1.25rem !important;
+    }
+  }
+
+  .ant-modal-header {
+    flex-shrink: 0;
+    margin-bottom: 1.15rem !important;
+    padding-bottom: 0.9rem;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .ant-modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding-right: 0.25rem;
+  }
+}
+
+.admin-panel__modal-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+}
+
+.admin-panel__modal-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.admin-panel__modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.admin-panel__form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+
+  @include mixins.mobile {
+    grid-template-columns: 1fr;
+  }
+}
+
+.admin-panel__switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-elevated-2);
+}
+
+.admin-panel__switch-hint {
+  margin: 0.15rem 0 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.admin-panel__modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}

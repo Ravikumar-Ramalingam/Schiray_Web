@@ -5,6 +5,7 @@ import {
   Cloud,
   Cpu,
   Factory,
+  Layers,
   ShieldCheck,
   Smartphone,
   Terminal,
@@ -156,21 +157,27 @@ export default function BentoCapabilities() {
       <div className="bento-cap__container">
         {/* Top: 6 Core Capabilities Bento Grid */}
         <header className="bento-cap__header bento-head-reveal">
-          <div className="bento-cap__kicker">
-            <span className="bento-cap__dot" aria-hidden="true" />
-            <span>SIX CORE DISCIPLINES</span>
+          <div className="bento-cap__intro">
+            <div className="bento-cap__kicker">
+              <Layers size={13} aria-hidden="true" />
+              <span>Six Core Disciplines</span>
+              <span className="bento-cap__kicker-sep" aria-hidden="true">
+                ·
+              </span>
+              <span className="bento-cap__kicker-count">Silicon to Cloud</span>
+            </div>
+
+            <h2 id="capabilities-heading" className="bento-cap__title">
+              Full-stack hardware, software, and cloud under one roof.
+            </h2>
           </div>
 
-          <h2 id="capabilities-heading" className="bento-cap__title">
-            Full-stack hardware, software,
-            <br />
-            and cloud under one roof.
-          </h2>
-
-          <p className="bento-cap__subtitle">
-            Every layer is built in-house by integrated engineers—so electrical layouts
-            inform firmware, radios align with companion apps, and security spans silicon to cloud.
-          </p>
+          <div className="bento-cap__aside">
+            <p className="bento-cap__subtitle">
+              Every layer is built in-house by integrated engineers—so electrical layouts
+              inform firmware, radios align with companion apps, and security spans silicon to cloud.
+            </p>
+          </div>
         </header>
 
         <div ref={gridRef} className="bento-cap__grid">

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import {
@@ -133,8 +133,9 @@ export default function StickySystemStory() {
   const deployTimerRef = useRef(null);
 
   const [activeIndex, setActiveIndex] = useState(0);
-  const [scrollProgress, setScrollProgress] = useState(0);
   const [cardHeight, setCardHeight] = useState(null);
+  const scrollProgressRef = useRef(0);
+  const stepFillRefs = useRef([]);
 
   // Panel 01 state: Hardware & PCB
   const [hwMode, setHwMode] = useState('Schematic');
@@ -159,6 +160,32 @@ export default function StickySystemStory() {
     () => HW_SPECS.find((item) => item.id === selectedSpecId) || HW_SPECS[0],
     [selectedSpecId]
   );
+
+  // Update step hairline fills directly on the DOM so scroll frames never re-render React
+  const renderStepFills = useCallback((progress, activeIdx) => {
+    const isMobile = typeof window !== 'undefined' && window.innerWidth <= 1024;
+    const stepCount = STUDIO_STEPS.length;
+
+    for (let idx = 0; idx < stepCount; idx += 1) {
+      const node = stepFillRefs.current[idx];
+      if (!node) continue;
+
+      let ratio;
+      if (isMobile) {
+        ratio = idx <= activeIdx ? 1 : 0;
+      } else {
+        const start = idx / stepCount;
+        const span = 1 / stepCount;
+        const raw = (progress - start) / span;
+        ratio = idx === activeIdx && raw <= 0.08 ? 0.35 : Math.max(0, Math.min(1, raw));
+      }
+      node.style.transform = `scaleX(${ratio})`;
+    }
+  }, []);
+
+  useEffect(() => {
+    renderStepFills(scrollProgressRef.current, activeIndex);
+  }, [activeIndex, renderStepFills]);
 
   // Smooth card height transition via ResizeObserver
   useEffect(() => {
@@ -231,7 +258,7 @@ export default function StickySystemStory() {
           invalidateOnRefresh: true,
           onUpdate: (self) => {
             const prog = self.progress;
-            setScrollProgress(prog);
+            scrollProgressRef.current = prog;
             const nextIdx = Math.min(
               STUDIO_STEPS.length - 1,
               Math.floor(prog * STUDIO_STEPS.length)
@@ -240,6 +267,7 @@ export default function StickySystemStory() {
               lastStep = nextIdx;
               setActiveIndex(nextIdx);
             }
+            renderStepFills(prog, nextIdx);
           },
         });
 
@@ -262,7 +290,7 @@ export default function StickySystemStory() {
     return () => {
       ctx.revert();
     };
-  }, []);
+  }, [renderStepFills]);
 
   const handleSelectStep = (idx) => {
     setActiveIndex(idx);
@@ -270,10 +298,13 @@ export default function StickySystemStory() {
     if (st && window.innerWidth > 1024) {
       const targetProgress = (idx + 0.12) / STUDIO_STEPS.length;
       const targetY = st.start + (st.end - st.start) * Math.min(0.96, targetProgress);
-      setScrollProgress(targetProgress);
+      scrollProgressRef.current = targetProgress;
+      renderStepFills(targetProgress, idx);
       window.scrollTo({ top: targetY, behavior: 'smooth' });
     } else {
-      setScrollProgress((idx + 1) / STUDIO_STEPS.length);
+      const targetProgress = (idx + 1) / STUDIO_STEPS.length;
+      scrollProgressRef.current = targetProgress;
+      renderStepFills(targetProgress, idx);
     }
   };
 
@@ -345,17 +376,6 @@ export default function StickySystemStory() {
   );
   const activeProtocolsCount = protocols.filter((p) => p.enabled).length;
 
-  const getStepFill = (idx) => {
-    const start = idx / STUDIO_STEPS.length;
-    const span = 1 / STUDIO_STEPS.length;
-    if (typeof window !== 'undefined' && window.innerWidth <= 1024) {
-      return idx <= activeIndex ? 1 : 0;
-    }
-    const raw = (scrollProgress - start) / span;
-    if (idx === activeIndex && raw <= 0.08) return 0.35;
-    return Math.max(0, Math.min(1, raw));
-  };
-
   return (
     <section
       id="architecture"
@@ -367,7 +387,6 @@ export default function StickySystemStory() {
         {/* Centered Intro Header with word-by-word scroll brightening */}
         <header ref={introRef} className="studio-intro">
           <div className="studio-intro__kicker">
-            <span className="studio-intro__dot" aria-hidden="true" />
             <span>THE ENGINEERING WAY</span>
           </div>
 
@@ -408,7 +427,6 @@ export default function StickySystemStory() {
             >
               {STUDIO_STEPS.map((step, idx) => {
                 const isActive = idx === activeIndex;
-                const fillRatio = getStepFill(idx);
 
                 return (
                   <button
@@ -423,8 +441,10 @@ export default function StickySystemStory() {
                   >
                     <span className="studio-step__hairline" aria-hidden="true">
                       <span
+                        ref={(node) => {
+                          stepFillRefs.current[idx] = node;
+                        }}
                         className="studio-step__hairline-fill"
-                        style={{ transform: `scaleX(${fillRatio})` }}
                       />
                     </span>
 
@@ -462,7 +482,6 @@ export default function StickySystemStory() {
                     <span className="studio-card__title">{activeStep.title}</span>
                   </div>
                   <span className="studio-card__live-badge">
-                    <span className="studio-card__live-dot" aria-hidden="true" />
                     INTERACTIVE
                   </span>
                 </div>
@@ -723,7 +742,6 @@ export default function StickySystemStory() {
                             >
                               <div className="studio-proto-btn__top">
                                 <span className="studio-proto-btn__name">{proto.label}</span>
-                                <span className="studio-proto-btn__dot" aria-hidden="true" />
                               </div>
                               <span className="studio-proto-btn__detail">{proto.detail}</span>
                             </button>

@@ -42,14 +42,6 @@
     margin-bottom: 1.25rem;
   }
 
-  &__dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background-color: var(--accent-ember);
-    box-shadow: 0 0 10px var(--accent-ember);
-  }
-
   &__heading {
     margin: 0;
     font-family: var(--font-display);
@@ -377,14 +369,6 @@
     font-weight: 500;
     letter-spacing: 0.06em;
     color: #0f766e;
-  }
-
-  &__live-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background-color: #10b981;
-    box-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
   }
 
   &__body {
@@ -887,17 +871,6 @@
     font-size: 0.78rem;
     font-weight: 600;
     color: var(--card-ink);
-  }
-
-  &__dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background-color: #d6d3cd;
-  }
-
-  &.is-on &__dot {
-    background-color: #10b981;
   }
 
   &__detail {

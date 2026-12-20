@@ -13,38 +13,31 @@
     z-index: 120;
     display: grid;
     place-items: center;
-    background-color: var(--bg-base);
+    background-color: color-mix(in srgb, var(--bg-base) 95%, transparent);
+    backdrop-filter: blur(28px);
+    -webkit-backdrop-filter: blur(28px);
+    transform: translateZ(0);
     overflow: hidden;
     isolation: isolate;
     will-change: opacity;
   }
 
-  &__content {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1.6rem;
-    pointer-events: none;
-  }
-
-  &__stage {
-    position: relative;
-    width: 9.25rem;
-    height: 9.25rem;
-    perspective: 900px;
-    transform-style: preserve-3d;
-    pointer-events: none;
-  }
-
-  &__icon-card {
+  &__ambient {
     position: absolute;
     inset: 0;
+    z-index: 1;
     display: grid;
     place-items: center;
-    border-radius: 2.15rem;
-    background-color: var(--bg-elevated);
-    border: 1px solid var(--border-subtle);
-    will-change: transform, opacity;
+    pointer-events: none;
+  }
+
+  &__ambient-icon {
+    grid-area: 1 / 1;
+    display: grid;
+    place-items: center;
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(0.94);
 
     &--amber {
       color: var(--accent-primary);
@@ -59,86 +52,53 @@
     }
   }
 
-  &__wordmark {
-    font-family: var(--font-display);
-    font-size: 1.15rem;
-    font-weight: 600;
-    letter-spacing: 0.34em;
-    text-indent: 0.34em;
-    line-height: 1.2;
-    color: var(--text-primary);
-    user-select: none;
-  }
-
-  /* ============================================================
-     Inline Route Suspense Fallback
-     ============================================================ */
-  &--inline {
-    min-height: 70vh;
-    width: 100%;
+  &__content {
+    position: relative;
+    z-index: 2;
     display: grid;
     place-items: center;
-    padding: 5.5rem 1.5rem 3rem;
-    color: var(--text-primary);
-  }
-
-  &__card {
-    @include mixins.glass-surface(20px);
-    position: relative;
-    width: min(100%, 23.5rem);
-    padding: 2rem 1.75rem;
-    border-radius: 1.25rem;
-    border: 1px solid var(--border-subtle);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: 1.15rem;
-    overflow: hidden;
-  }
-
-  &__inline-label {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    font-weight: 500;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--text-secondary);
-  }
-
-  &__sweep-track {
-    position: relative;
     width: 100%;
-    height: 2px;
-    border-radius: 9999px;
-    background-color: var(--border-subtle);
-    overflow: hidden;
+    pointer-events: none;
   }
 
-  &__sweep-bar {
+  &__stage {
+    position: relative;
+    width: 9.25rem;
+    height: 9.25rem;
+    pointer-events: none;
+  }
+
+  &__icon-card {
     position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 52%;
-    border-radius: inherit;
-    background: linear-gradient(
-      90deg,
-      transparent 0%,
-      var(--accent-primary) 48%,
-      var(--accent-ember) 78%,
-      transparent 100%
-    );
-    animation: page-loader-sweep 1.2s var(--ease-out-expo) infinite;
-    will-change: transform;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(0.9);
+
+    &--amber {
+      color: var(--accent-primary);
+    }
+
+    &--teal {
+      color: var(--signal-teal);
+    }
+
+    &--ember {
+      color: var(--accent-ember);
+    }
   }
 
   /* ============================================================
      Responsive Rules (<= 640px)
      ============================================================ */
   @include mixins.mobile {
-    &__content {
-      gap: 1.35rem;
+    &__ambient-icon {
+      svg {
+        width: 160px;
+        height: 160px;
+      }
     }
 
     &__stage {
@@ -147,50 +107,10 @@
     }
 
     &__icon-card {
-      border-radius: 1.75rem;
-
       svg {
         width: 44px;
         height: 44px;
       }
     }
-
-    &__wordmark {
-      font-size: 1rem;
-      letter-spacing: 0.28em;
-      text-indent: 0.28em;
-    }
-
-    &--inline {
-      padding: 5rem 1rem 2.5rem;
-    }
-
-    &__card {
-      padding: 1.6rem 1.25rem;
-      border-radius: 1rem;
-      gap: 1rem;
-    }
-
-    &__inline-label {
-      font-size: 0.6875rem;
-      letter-spacing: 0.12em;
-    }
-  }
-}
-
-@keyframes page-loader-sweep {
-  0% {
-    transform: translate3d(-105%, 0, 0);
-  }
-  100% {
-    transform: translate3d(205%, 0, 0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .page-loader__sweep-bar {
-    animation: none !important;
-    width: 100%;
-    opacity: 0.65;
   }
 }

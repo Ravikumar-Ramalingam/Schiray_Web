@@ -1,6 +1,7 @@
 @use '../../styles/mixins';
 
-$nav-height: 68px;
+$nav-height: 60px;
+$nav-top-offset: 0.35rem;
 $drawer-bp: 860px;
 
 .floating-nav {
@@ -9,30 +10,57 @@ $drawer-bp: 860px;
   left: 0;
   right: 0;
   z-index: 60;
+  padding: $nav-top-offset 2rem 0;
+  pointer-events: none;
+
+  @include mixins.tablet {
+    padding: $nav-top-offset 1.5rem 0;
+  }
+
+  @include mixins.mobile {
+    padding: 0.35rem 1rem 0;
+  }
+}
+
+.floating-nav__inner {
+  width: 100%;
+  max-width: 1216px;
   height: $nav-height;
-  background-color: transparent;
-  border-bottom: 1px solid transparent;
+  margin-inline: auto;
+  padding: 0.4rem 0.55rem 0.4rem 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-radius: 9999px;
+  background-color: var(--bg-glass);
+  border: 1px solid var(--border-subtle);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.14);
+  pointer-events: auto;
   transition:
     background-color 0.28s var(--ease-out-expo),
     border-color 0.28s var(--ease-out-expo),
     box-shadow 0.28s var(--ease-out-expo);
 
-  &.is-scrolled {
-    background-color: var(--bg-glass);
-    border-bottom-color: var(--border-subtle);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.16);
+  .floating-nav.is-scrolled & {
+    border-color: var(--border-strong);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.22);
   }
-}
 
-.floating-nav__inner {
-  @include mixins.container(1280px, 2rem);
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+  :root[data-theme="light"] & {
+    box-shadow: 0 8px 24px rgba(20, 19, 17, 0.08);
+  }
+
+  :root[data-theme="light"] .floating-nav.is-scrolled & {
+    box-shadow: 0 12px 32px rgba(20, 19, 17, 0.12);
+  }
+
+  @include mixins.mobile {
+    padding: 0.35rem 0.45rem 0.35rem 0.75rem;
+    gap: 0.5rem;
+  }
 }
 
 .floating-nav__brand {
@@ -83,14 +111,6 @@ $drawer-bp: 860px;
   color: var(--text-primary);
 }
 
-.floating-nav__dot {
-  width: 5px;
-  height: 5px;
-  border-radius: 9999px;
-  background-color: var(--accent-ember);
-  transform: translateY(-0.1em);
-}
-
 /* Desktop Links + Sliding Hover Pill */
 .floating-nav__links {
   position: relative;
@@ -98,9 +118,9 @@ $drawer-bp: 860px;
   align-items: center;
   gap: 0.125rem;
   padding: 0.25rem;
+  border: 0;
   border-radius: 9999px;
-  border: 1px solid var(--border-subtle);
-  background-color: var(--bg-elevated);
+  background: transparent;
 
   @media (max-width: #{$drawer-bp}) {
     display: none;
@@ -247,11 +267,11 @@ $drawer-bp: 860px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: calc(#{$nav-height} + 2rem) 1.5rem 2rem;
+  padding: calc(#{$nav-height} + #{$nav-top-offset} + 2rem) 1.5rem 2rem;
   overflow-y: auto;
 
   @include mixins.mobile {
-    padding: calc(#{$nav-height} + 1.5rem) 1.125rem 1.5rem;
+    padding: calc(#{$nav-height} + 0.625rem + 1.5rem) 1.125rem 1.5rem;
   }
 }
 

@@ -1,15 +1,22 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowUpRight } from 'lucide-react';
-import { careerMock } from '../../mocks';
+import { getActiveRoles, subscribeCareerRoles } from '../../services';
+import { isPlainLeftClick } from '../../utils/router';
 import './CareersBand.scss';
 
 gsap.registerPlugin(ScrollTrigger);
 
 export default function CareersBand({ onNavigate }) {
   const sectionRef = useRef(null);
-  const roles = careerMock?.roles ?? [];
+  const [roles, setRoles] = useState(() => getActiveRoles());
+
+  useEffect(() => {
+    return subscribeCareerRoles(() => {
+      setRoles(getActiveRoles());
+    });
+  }, []);
 
   useEffect(() => {
     const prefersReducedMotion =
@@ -38,10 +45,11 @@ export default function CareersBand({ onNavigate }) {
     return () => ctx.revert();
   }, []);
 
-  const handleNavigate = (event, hashTarget) => {
+  const handleNavigate = (event, target) => {
+    if (!isPlainLeftClick(event)) return;
     if (typeof onNavigate === 'function') {
       event.preventDefault();
-      onNavigate(hashTarget);
+      onNavigate(target);
     }
   };
 
@@ -76,9 +84,9 @@ export default function CareersBand({ onNavigate }) {
 
             <div className="careers-band__intro-actions">
               <a
-                href="#/career"
+                href="/career"
                 className="rolling-pill rolling-pill--ghost careers-band__full-link"
-                onClick={(e) => handleNavigate(e, '#/career')}
+                onClick={(e) => handleNavigate(e, '/career')}
               >
                 <span className="rolling-pill__track" aria-hidden="true">
                   <span className="rolling-pill__label">View full career page</span>

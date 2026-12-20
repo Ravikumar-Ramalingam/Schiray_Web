@@ -18,4 +18,10 @@ export default defineConfig({
   build: {
     sourcemap: true,
   },
+  server: {
+    host: true,
+  },
+  preview: {
+    host: true,
+  },
 })

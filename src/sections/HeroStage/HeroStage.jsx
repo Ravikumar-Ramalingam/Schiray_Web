@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowRight } from 'lucide-react';
 import VistaBackdrop from '../../components/VistaBackdrop';
+import { navigate } from '../../utils/router';
 import './HeroStage.scss';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -47,6 +48,10 @@ const SCENARIOS = [
 
 function navigateFallback(target) {
   if (!target || typeof document === 'undefined') return;
+  if (target.startsWith('/')) {
+    navigate(target);
+    return;
+  }
   const el = document.querySelector(target);
   if (el) {
     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -101,11 +106,6 @@ export default function HeroStage({ onNavigate }) {
       const mountTl = gsap.timeline({ defaults: { ease: 'power4.out' } });
 
       mountTl
-        .fromTo(
-          '[data-hero-enter="pill"]',
-          { y: 16, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.6 }
-        )
         .fromTo(
           '[data-hero-line]',
           { yPercent: 115 },
@@ -299,22 +299,6 @@ export default function HeroStage({ onNavigate }) {
       aria-label="Schiray Technologies Hero"
     >
       <div className="hero-stage__editorial">
-        <button
-          type="button"
-          className="hero-stage__announcement"
-          data-hero-enter="pill"
-          onClick={() => handleNavigate('#architecture')}
-        >
-          <span className="hero-stage__ping" aria-hidden="true">
-            <span className="hero-stage__ping-ring" />
-            <span className="hero-stage__ping-dot" />
-          </span>
-          <span className="hero-stage__announcement-text">
-            Full-Stack Embedded, Wireless &amp; IoT Engineering
-          </span>
-          <ArrowRight size={14} className="hero-stage__announcement-arrow" aria-hidden="true" />
-        </button>
-
         <h1 className="hero-stage__title">
           <span className="hero-stage__line-mask">
             <span className="hero-stage__title-line" data-hero-line>
@@ -340,7 +324,7 @@ export default function HeroStage({ onNavigate }) {
           <button
             type="button"
             className="hero-stage__cta-primary"
-            onClick={() => handleNavigate('#/enquiry')}
+            onClick={() => handleNavigate('/enquiry')}
           >
             <span className="hero-stage__roll-wrap" aria-hidden="true">
               <span className="hero-stage__roll-track">
@@ -376,7 +360,6 @@ export default function HeroStage({ onNavigate }) {
           <div className="hero-stage__vista-inner">
             <div className="hero-stage__topbar">
               <div className="hero-stage__telemetry-badge">
-                <span className="hero-stage__live-dot" aria-hidden="true" />
                 <span>LIVE FLEET · 1,284 CONNECTED NODES</span>
               </div>
             </div>
@@ -388,7 +371,6 @@ export default function HeroStage({ onNavigate }) {
                 aria-label="Field telemetry alert"
               >
                 <div className="hero-stage__card-head">
-                  <span className="hero-stage__ember-dot" aria-hidden="true" />
                   <span className="hero-stage__card-tag">{activeScenario.alertTag}</span>
                 </div>
                 <p className="hero-stage__alert-copy">{activeScenario.alertText}</p>
@@ -401,7 +383,6 @@ export default function HeroStage({ onNavigate }) {
                 aria-label="Schiray system response"
               >
                 <div className="hero-stage__system-head">
-                  <span className="hero-stage__teal-dot" aria-hidden="true" />
                   <span className="hero-stage__system-name">
                     {activeScenario.systemLabel}
                   </span>

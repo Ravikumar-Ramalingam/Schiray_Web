@@ -406,27 +406,6 @@
   color: var(--text-secondary);
 }
 
-.conversion-footer__status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 9999px;
-  background-color: #10b981;
-  box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
-  animation: footerStatusPulse 2.4s ease-out infinite;
-}
-
-@keyframes footerStatusPulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
-  }
-  70% {
-    box-shadow: 0 0 0 7px rgba(16, 185, 129, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
-  }
-}
-
 .conversion-footer__nav-col {
   display: flex;
   flex-direction: column;
@@ -509,6 +488,44 @@
   color: var(--text-muted);
 }
 
+.conversion-footer__legal-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.1rem;
+}
+
+.conversion-footer__back-top {
+  @include mixins.focus-ring;
+  @include mixins.press-feedback(0.96);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: 9999px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-elevated);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+
+  svg {
+    transition: transform 0.28s var(--ease-out-expo);
+  }
+
+  &:hover {
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+
+    svg {
+      transform: translateY(-2px);
+    }
+  }
+}
+
 /* Giant Edge-Masked Display Wordmark */
 .conversion-footer__wordmark-mask {
   position: relative;
@@ -555,10 +572,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .conversion-footer__status-dot {
-    animation: none;
-  }
-
   .conversion-footer__col-link,
   .conversion-footer__email-chip,
   .conversion-footer__capsule,

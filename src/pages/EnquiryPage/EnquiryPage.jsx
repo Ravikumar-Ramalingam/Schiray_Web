@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import gsap from 'gsap';
+import { Alert, App as AntdApp, Button, Input } from 'antd';
 import {
   AlertCircle,
   ArrowLeft,
@@ -17,6 +18,7 @@ import { useEnquiryForm } from '../../hooks';
 import { enquiryMock } from '../../mocks';
 import { isLiveApiConfigured } from '../../services';
 import { DELIVERY_PIPELINE } from '../../data/companyData';
+import { isPlainLeftClick, navigate } from '../../utils/router';
 import './EnquiryPage.scss';
 
 const TRACK_DETAILS = [
@@ -41,6 +43,7 @@ export default function EnquiryPage({ onNavigate }) {
   const pageRef = useRef(null);
   const formRef = useRef(null);
   const uid = useId();
+  const { message } = AntdApp.useApp();
 
   const budgetsList = enquiryMock?.budgets ?? [];
   const sla = enquiryMock?.responseTemplate?.sla ?? '1 business day';
@@ -86,26 +89,29 @@ export default function EnquiryPage({ onNavigate }) {
   }, []);
 
   const handleNavClick = (event, target) => {
+    if (!isPlainLeftClick(event)) return;
     event.preventDefault();
     if (typeof onNavigate === 'function') {
       onNavigate(target);
       return;
     }
-    if (typeof window !== 'undefined') {
-      window.location.assign(target);
-    }
+    navigate(target);
   };
 
   useEffect(() => {
     if (submitAttempts <= 0 || !formRef.current) return;
 
     const invalidControls = Array.from(
-      formRef.current.querySelectorAll('input.has-error, textarea.has-error')
+      formRef.current.querySelectorAll('.has-error, .ant-input-status-error')
     );
 
     if (invalidControls.length === 0) return;
 
-    invalidControls[0]?.focus?.({ preventScroll: false });
+    const firstFocusable =
+      invalidControls[0].matches('input, textarea')
+        ? invalidControls[0]
+        : invalidControls[0].querySelector('input, textarea') || invalidControls[0];
+    firstFocusable?.focus?.({ preventScroll: false });
 
     const prefersReducedMotion =
       typeof window !== 'undefined' &&
@@ -131,6 +137,16 @@ export default function EnquiryPage({ onNavigate }) {
     );
   }, [submitAttempts]);
 
+  const handleFormSubmit = async (event) => {
+    const response = await handleSubmit(event);
+    if (response) {
+      message.success('Enquiry submitted successfully');
+    } else {
+      message.error('Please check the highlighted fields and try again.');
+    }
+    return response;
+  };
+
   const isFieldValid = (field) => {
     const val = String(enquiryValues[field] ?? '').trim();
     return Boolean(enquiryTouched[field] && !enquiryErrors[field] && val.length > 0);
@@ -151,9 +167,9 @@ export default function EnquiryPage({ onNavigate }) {
       <div className="enquiry-page__container">
         <div className="enquiry-page__topbar enquiry-page__reveal">
           <a
-            href="#/"
+            href="/"
             className="enquiry-page__back-link"
-            onClick={(e) => handleNavClick(e, '#/')}
+            onClick={(e) => handleNavClick(e, '/')}
           >
             <ArrowLeft size={15} aria-hidden="true" />
             <span>Back to Overview</span>
@@ -173,9 +189,9 @@ export default function EnquiryPage({ onNavigate }) {
             </span>
 
             <a
-              href="#/career"
+              href="/career"
               className="enquiry-page__secondary-link"
-              onClick={(e) => handleNavClick(e, '#/career')}
+              onClick={(e) => handleNavClick(e, '/career')}
             >
               <span>Explore Careers</span>
               <ArrowUpRight size={14} aria-hidden="true" />
@@ -289,245 +305,245 @@ export default function EnquiryPage({ onNavigate }) {
                 className="enquiry-page__form"
                 autoComplete="off"
                 data-shake-key={submitAttempts}
-                onSubmit={handleSubmit}
+                onSubmit={handleFormSubmit}
                 noValidate
               >
                 {enquiryError && (
-                    <div className="enquiry-page__alert" role="alert">
-                      <AlertCircle size={15} aria-hidden="true" />
-                      <span>{enquiryError}</span>
-                    </div>
-                  )}
+                  <Alert
+                    type="error"
+                    showIcon
+                    icon={<AlertCircle size={15} aria-hidden="true" />}
+                    title={enquiryError}
+                    className="enquiry-page__alert"
+                  />
+                )}
 
-                  <div className="enquiry-page__row">
-                    <div className="enquiry-page__field">
-                      <label htmlFor={`${uid}-firstName`} className="enquiry-page__label">
-                        First Name
-                      </label>
-                      <div className="enquiry-page__control">
-                        <input
-                          id={`${uid}-firstName`}
-                          name="firstName"
-                          type="text"
-                          autoComplete="off"
-                          placeholder="Aarav"
-                          value={enquiryValues.firstName}
-                          aria-invalid={Boolean(enquiryErrors.firstName)}
-                          aria-describedby={
-                            enquiryErrors.firstName ? `${uid}-firstName-err` : undefined
-                          }
-                          className={`enquiry-page__input ${
-                            enquiryErrors.firstName
-                              ? 'has-error'
-                              : isFieldValid('firstName')
-                                ? 'is-valid'
-                                : ''
-                          }`}
-                          onChange={handleChange}
-                          onBlur={handleBlur}
-                        />
-                        {isFieldValid('firstName') && (
-                          <span className="enquiry-page__valid-badge" aria-hidden="true">
-                            <CheckCircle2 size={14} />
-                          </span>
-                        )}
-                      </div>
-                      <ValidationMessage
-                        id={`${uid}-firstName-err`}
-                        error={enquiryErrors.firstName}
-                        shakeKey={submitAttempts}
-                      />
-                    </div>
-
-                    <div className="enquiry-page__field">
-                      <label htmlFor={`${uid}-lastName`} className="enquiry-page__label">
-                        Last Name
-                      </label>
-                      <div className="enquiry-page__control">
-                        <input
-                          id={`${uid}-lastName`}
-                          name="lastName"
-                          type="text"
-                          autoComplete="off"
-                          placeholder="Mehta"
-                          value={enquiryValues.lastName}
-                          aria-invalid={Boolean(enquiryErrors.lastName)}
-                          aria-describedby={
-                            enquiryErrors.lastName ? `${uid}-lastName-err` : undefined
-                          }
-                          className={`enquiry-page__input ${
-                            enquiryErrors.lastName
-                              ? 'has-error'
-                              : isFieldValid('lastName')
-                                ? 'is-valid'
-                                : ''
-                          }`}
-                          onChange={handleChange}
-                          onBlur={handleBlur}
-                        />
-                        {isFieldValid('lastName') && (
-                          <span className="enquiry-page__valid-badge" aria-hidden="true">
-                            <CheckCircle2 size={14} />
-                          </span>
-                        )}
-                      </div>
-                      <ValidationMessage
-                        id={`${uid}-lastName-err`}
-                        error={enquiryErrors.lastName}
-                        shakeKey={submitAttempts}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="enquiry-page__row">
-                    <div className="enquiry-page__field">
-                      <label htmlFor={`${uid}-email`} className="enquiry-page__label">
-                        Work Email
-                      </label>
-                      <div className="enquiry-page__control">
-                        <input
-                          id={`${uid}-email`}
-                          name="email"
-                          type="email"
-                          autoComplete="off"
-                          placeholder="aarav@company.com"
-                          value={enquiryValues.email}
-                          aria-invalid={Boolean(enquiryErrors.email)}
-                          aria-describedby={enquiryErrors.email ? `${uid}-email-err` : undefined}
-                          className={`enquiry-page__input ${
-                            enquiryErrors.email
-                              ? 'has-error'
-                              : isFieldValid('email')
-                                ? 'is-valid'
-                                : ''
-                          }`}
-                          onChange={handleChange}
-                          onBlur={handleBlur}
-                        />
-                        {isFieldValid('email') && (
-                          <span className="enquiry-page__valid-badge" aria-hidden="true">
-                            <CheckCircle2 size={14} />
-                          </span>
-                        )}
-                      </div>
-                      <ValidationMessage
-                        id={`${uid}-email-err`}
-                        error={enquiryErrors.email}
-                        shakeKey={submitAttempts}
-                      />
-                    </div>
-
-                    <div className="enquiry-page__field">
-                      <label htmlFor={`${uid}-company`} className="enquiry-page__label">
-                        Company / Organization
-                      </label>
-                      <div className="enquiry-page__control">
-                        <input
-                          id={`${uid}-company`}
-                          name="company"
-                          type="text"
-                          autoComplete="off"
-                          placeholder="Acme Robotics Pvt. Ltd."
-                          value={enquiryValues.company}
-                          aria-invalid={Boolean(enquiryErrors.company)}
-                          aria-describedby={
-                            enquiryErrors.company ? `${uid}-company-err` : undefined
-                          }
-                          className={`enquiry-page__input ${
-                            enquiryErrors.company
-                              ? 'has-error'
-                              : isFieldValid('company')
-                                ? 'is-valid'
-                                : ''
-                          }`}
-                          onChange={handleChange}
-                          onBlur={handleBlur}
-                        />
-                        {isFieldValid('company') && (
-                          <span className="enquiry-page__valid-badge" aria-hidden="true">
-                            <CheckCircle2 size={14} />
-                          </span>
-                        )}
-                      </div>
-                      <ValidationMessage
-                        id={`${uid}-company-err`}
-                        error={enquiryErrors.company}
-                        shakeKey={submitAttempts}
-                      />
-                    </div>
-                  </div>
-
+                <div className="enquiry-page__row">
                   <div className="enquiry-page__field">
-                    <label htmlFor={`${uid}-message`} className="enquiry-page__label">
-                      System Requirements &amp; Project Brief
+                    <label htmlFor={`${uid}-firstName`} className="enquiry-page__label">
+                      First Name
                     </label>
                     <div className="enquiry-page__control">
-                      <textarea
-                        id={`${uid}-message`}
-                        name="message"
-                        rows={5}
+                      <Input
+                        id={`${uid}-firstName`}
+                        name="firstName"
+                        type="text"
                         autoComplete="off"
-                        placeholder="Outline sensors, target MCU/radio, mobile/cloud requirements, expected production volume, or certifications..."
-                        value={enquiryValues.message}
-                        aria-invalid={Boolean(enquiryErrors.message)}
+                        placeholder="Aarav"
+                        value={enquiryValues.firstName}
+                        status={enquiryErrors.firstName ? 'error' : undefined}
+                        aria-invalid={Boolean(enquiryErrors.firstName)}
                         aria-describedby={
-                          enquiryErrors.message ? `${uid}-message-err` : undefined
+                          enquiryErrors.firstName ? `${uid}-firstName-err` : undefined
                         }
-                        className={`enquiry-page__textarea ${
-                          enquiryErrors.message
+                        className={`enquiry-page__antd-input ${
+                          enquiryErrors.firstName
                             ? 'has-error'
-                            : isFieldValid('message')
+                            : isFieldValid('firstName')
                               ? 'is-valid'
                               : ''
                         }`}
                         onChange={handleChange}
                         onBlur={handleBlur}
                       />
-                      {isFieldValid('message') && (
-                        <span
-                          className="enquiry-page__valid-badge enquiry-page__valid-badge--textarea"
-                          aria-hidden="true"
-                        >
+                      {isFieldValid('firstName') && (
+                        <span className="enquiry-page__valid-badge" aria-hidden="true">
                           <CheckCircle2 size={14} />
                         </span>
                       )}
                     </div>
-                    <div className="enquiry-page__field-footer">
-                      <ValidationMessage
-                        id={`${uid}-message-err`}
-                        error={enquiryErrors.message}
-                        shakeKey={submitAttempts}
-                        className="enquiry-page__field-validation"
-                      />
-                      <span
-                        className={`enquiry-page__char-counter ${messageCounterTone}`}
-                        aria-live="polite"
-                      >
-                        {messageLength} / 2000 · min 10
-                      </span>
-                    </div>
+                    <ValidationMessage
+                      id={`${uid}-firstName-err`}
+                      error={enquiryErrors.firstName}
+                      shakeKey={submitAttempts}
+                    />
                   </div>
 
-                  <button
-                    type="submit"
-                    disabled={enquirySending}
-                    className={`rolling-pill rolling-pill--ember enquiry-page__submit-btn ${
-                      enquirySending ? 'is-loading' : ''
-                    }`.trim()}
-                  >
-                    <span className="rolling-pill__track" aria-hidden="true">
-                      <span className="rolling-pill__label">
-                        {enquirySending ? 'Logging Project Enquiry' : 'Submit Project Enquiry'}
+                  <div className="enquiry-page__field">
+                    <label htmlFor={`${uid}-lastName`} className="enquiry-page__label">
+                      Last Name
+                    </label>
+                    <div className="enquiry-page__control">
+                      <Input
+                        id={`${uid}-lastName`}
+                        name="lastName"
+                        type="text"
+                        autoComplete="off"
+                        placeholder="Mehta"
+                        value={enquiryValues.lastName}
+                        status={enquiryErrors.lastName ? 'error' : undefined}
+                        aria-invalid={Boolean(enquiryErrors.lastName)}
+                        aria-describedby={
+                          enquiryErrors.lastName ? `${uid}-lastName-err` : undefined
+                        }
+                        className={`enquiry-page__antd-input ${
+                          enquiryErrors.lastName
+                            ? 'has-error'
+                            : isFieldValid('lastName')
+                              ? 'is-valid'
+                              : ''
+                        }`}
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                      />
+                      {isFieldValid('lastName') && (
+                        <span className="enquiry-page__valid-badge" aria-hidden="true">
+                          <CheckCircle2 size={14} />
+                        </span>
+                      )}
+                    </div>
+                    <ValidationMessage
+                      id={`${uid}-lastName-err`}
+                      error={enquiryErrors.lastName}
+                      shakeKey={submitAttempts}
+                    />
+                  </div>
+                </div>
+
+                <div className="enquiry-page__row">
+                  <div className="enquiry-page__field">
+                    <label htmlFor={`${uid}-email`} className="enquiry-page__label">
+                      Work Email
+                    </label>
+                    <div className="enquiry-page__control">
+                      <Input
+                        id={`${uid}-email`}
+                        name="email"
+                        type="email"
+                        autoComplete="off"
+                        placeholder="aarav@company.com"
+                        value={enquiryValues.email}
+                        status={enquiryErrors.email ? 'error' : undefined}
+                        aria-invalid={Boolean(enquiryErrors.email)}
+                        aria-describedby={enquiryErrors.email ? `${uid}-email-err` : undefined}
+                        className={`enquiry-page__antd-input ${
+                          enquiryErrors.email
+                            ? 'has-error'
+                            : isFieldValid('email')
+                              ? 'is-valid'
+                              : ''
+                        }`}
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                      />
+                      {isFieldValid('email') && (
+                        <span className="enquiry-page__valid-badge" aria-hidden="true">
+                          <CheckCircle2 size={14} />
+                        </span>
+                      )}
+                    </div>
+                    <ValidationMessage
+                      id={`${uid}-email-err`}
+                      error={enquiryErrors.email}
+                      shakeKey={submitAttempts}
+                    />
+                  </div>
+
+                  <div className="enquiry-page__field">
+                    <label htmlFor={`${uid}-company`} className="enquiry-page__label">
+                      Company / Organization
+                    </label>
+                    <div className="enquiry-page__control">
+                      <Input
+                        id={`${uid}-company`}
+                        name="company"
+                        type="text"
+                        autoComplete="off"
+                        placeholder="Acme Robotics Pvt. Ltd."
+                        value={enquiryValues.company}
+                        status={enquiryErrors.company ? 'error' : undefined}
+                        aria-invalid={Boolean(enquiryErrors.company)}
+                        aria-describedby={
+                          enquiryErrors.company ? `${uid}-company-err` : undefined
+                        }
+                        className={`enquiry-page__antd-input ${
+                          enquiryErrors.company
+                            ? 'has-error'
+                            : isFieldValid('company')
+                              ? 'is-valid'
+                              : ''
+                        }`}
+                        onChange={handleChange}
+                        onBlur={handleBlur}
+                      />
+                      {isFieldValid('company') && (
+                        <span className="enquiry-page__valid-badge" aria-hidden="true">
+                          <CheckCircle2 size={14} />
+                        </span>
+                      )}
+                    </div>
+                    <ValidationMessage
+                      id={`${uid}-company-err`}
+                      error={enquiryErrors.company}
+                      shakeKey={submitAttempts}
+                    />
+                  </div>
+                </div>
+
+                <div className="enquiry-page__field">
+                  <label htmlFor={`${uid}-message`} className="enquiry-page__label">
+                    System Requirements &amp; Project Brief
+                  </label>
+                  <div className="enquiry-page__control">
+                    <Input.TextArea
+                      id={`${uid}-message`}
+                      name="message"
+                      rows={5}
+                      autoComplete="off"
+                      placeholder="Outline sensors, target MCU/radio, mobile/cloud requirements, expected production volume, or certifications..."
+                      value={enquiryValues.message}
+                      status={enquiryErrors.message ? 'error' : undefined}
+                      aria-invalid={Boolean(enquiryErrors.message)}
+                      aria-describedby={
+                        enquiryErrors.message ? `${uid}-message-err` : undefined
+                      }
+                      className={`enquiry-page__antd-textarea ${
+                        enquiryErrors.message
+                          ? 'has-error'
+                          : isFieldValid('message')
+                            ? 'is-valid'
+                            : ''
+                      }`}
+                      onChange={handleChange}
+                      onBlur={handleBlur}
+                    />
+                    {isFieldValid('message') && (
+                      <span
+                        className="enquiry-page__valid-badge enquiry-page__valid-badge--textarea"
+                        aria-hidden="true"
+                      >
+                        <CheckCircle2 size={14} />
                       </span>
-                      <span className="rolling-pill__label">
-                        {enquirySending ? 'Logging Project Enquiry' : 'Submit Project Enquiry'}
-                      </span>
+                    )}
+                  </div>
+                  <div className="enquiry-page__field-footer">
+                    <ValidationMessage
+                      id={`${uid}-message-err`}
+                      error={enquiryErrors.message}
+                      shakeKey={submitAttempts}
+                      className="enquiry-page__field-validation"
+                    />
+                    <span
+                      className={`enquiry-page__char-counter ${messageCounterTone}`}
+                      aria-live="polite"
+                    >
+                      {messageLength} / 2000 · min 10
                     </span>
-                    <span className="sr-only">
-                      {enquirySending ? 'Logging Project Enquiry' : 'Submit Project Enquiry'}
-                    </span>
-                    <ArrowRight size={16} aria-hidden="true" />
-                  </button>
+                  </div>
+                </div>
+
+                <Button
+                  type="primary"
+                  htmlType="submit"
+                  size="large"
+                  block
+                  loading={enquirySending}
+                  icon={!enquirySending ? <ArrowRight size={16} aria-hidden="true" /> : undefined}
+                  iconPlacement="end"
+                  className="enquiry-page__submit-btn"
+                >
+                  {enquirySending ? 'Logging Project Enquiry' : 'Submit Project Enquiry'}
+                </Button>
               </form>
             </div>
           </div>

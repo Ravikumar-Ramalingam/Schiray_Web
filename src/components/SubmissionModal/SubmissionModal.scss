@@ -1,5 +1,103 @@
 @use '../../styles/mixins';
 
+.submission-modal-antd {
+  .ant-modal-content,
+  .ant-modal-container {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    max-height: 90vh;
+    max-height: 90dvh;
+    overflow: hidden;
+    padding: 1.65rem 1.65rem 1.5rem;
+    border-radius: 1.35rem;
+    border: 1px solid var(--border-strong);
+    background:
+      radial-gradient(
+        circle 260px at 14% 0%,
+        rgba(45, 212, 191, 0.14) 0%,
+        transparent 72%
+      ),
+      var(--bg-elevated);
+    color: var(--text-primary);
+    box-shadow:
+      0 28px 72px rgba(0, 0, 0, 0.48),
+      0 0 0 1px var(--border-subtle),
+      0 0 38px rgba(45, 212, 191, 0.12);
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 1px;
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(45, 212, 191, 0.65) 36%,
+        var(--accent-primary) 68%,
+        transparent 100%
+      );
+      pointer-events: none;
+    }
+  }
+
+  .ant-modal-close {
+    top: 1.35rem;
+    inset-inline-end: 1.35rem;
+    width: 2.15rem;
+    height: 2.15rem;
+    border-radius: 9999px;
+    border: 1px solid var(--border-subtle);
+    background-color: var(--bg-elevated-2);
+    color: var(--text-secondary);
+
+    &:hover {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+      background-color: var(--bg-elevated-2);
+    }
+  }
+
+  .ant-modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+
+    &::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background: var(--border-strong);
+      border-radius: 999px;
+
+      &:hover {
+        background: var(--accent-secondary);
+      }
+    }
+  }
+}
+
+.submission-modal__antd-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.submission-modal__primary-antd-btn {
+  min-width: 112px;
+  font-family: var(--font-sans);
+  font-weight: 700;
+}
+
 .submission-modal {
   position: fixed;
   inset: 0;
@@ -117,16 +215,6 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--signal-teal);
-
-  &::before {
-    content: '';
-    width: 6px;
-    height: 6px;
-    border-radius: 9999px;
-    flex-shrink: 0;
-    background-color: var(--signal-teal);
-    box-shadow: 0 0 10px rgba(45, 212, 191, 0.45);
-  }
 }
 
 .submission-modal__close-btn {
@@ -196,15 +284,6 @@
   line-height: 1.35;
   color: var(--signal-teal);
   word-break: break-word;
-}
-
-.submission-modal__insert-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 9999px;
-  flex-shrink: 0;
-  background-color: var(--signal-teal);
-  box-shadow: 0 0 8px rgba(45, 212, 191, 0.45);
 }
 
 .submission-modal__receipt {
@@ -318,10 +397,6 @@
 [data-theme='light'] .submission-modal__insert-message {
   border-color: rgba(15, 124, 110, 0.26);
   background-color: rgba(15, 124, 110, 0.07);
-}
-
-[data-theme='light'] .submission-modal__insert-dot {
-  box-shadow: 0 0 6px rgba(15, 124, 110, 0.3);
 }
 
 @include mixins.tablet {
