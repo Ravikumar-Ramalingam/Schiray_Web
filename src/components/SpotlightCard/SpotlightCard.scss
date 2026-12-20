@@ -1,0 +1,65 @@
+.spotlight-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  transition:
+    border-color 0.28s var(--ease-out-expo),
+    transform 0.28s var(--ease-out-expo),
+    background-color 0.28s var(--ease-out-expo);
+
+  --mouse-x: 50%;
+  --mouse-y: 50%;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      420px circle at var(--mouse-x) var(--mouse-y),
+      var(--accent-glow),
+      transparent 68%
+    );
+    transition: opacity 0.3s var(--ease-out-expo);
+    z-index: 0;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    padding: 1px;
+    opacity: 0;
+    background: radial-gradient(
+      280px circle at var(--mouse-x) var(--mouse-y),
+      var(--border-strong),
+      transparent 70%
+    );
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    transition: opacity 0.3s var(--ease-out-expo);
+    z-index: 1;
+  }
+
+  &:hover {
+    border-color: var(--border-strong);
+
+    &::before,
+    &::after {
+      opacity: 1;
+    }
+  }
+
+  > * {
+    position: relative;
+    z-index: 2;
+  }
+}

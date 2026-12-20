@@ -1,0 +1,85 @@
+@use 'sass:math';
+
+$bp-mobile: 640px;
+$bp-drawer: 860px;
+$bp-tablet: 1024px;
+$bp-desktop: 1025px;
+
+@mixin mobile {
+  @media (max-width: #{$bp-mobile}) {
+    @content;
+  }
+}
+
+@mixin tablet {
+  @media (max-width: #{$bp-tablet}) {
+    @content;
+  }
+}
+
+@mixin tablet-up {
+  @media (min-width: #{$bp-mobile + 1px}) {
+    @content;
+  }
+}
+
+@mixin desktop {
+  @media (min-width: #{$bp-desktop}) {
+    @content;
+  }
+}
+
+@mixin fluid-type($min-rem, $max-rem, $min-vw: 375, $max-vw: 1280) {
+  $min-px: math.div($min-rem, 1rem) * 16;
+  $max-px: math.div($max-rem, 1rem) * 16;
+  $slope: math.div(($max-px - $min-px), ($max-vw - $min-vw));
+  $intercept: $min-px - $slope * $min-vw;
+
+  font-size: clamp(
+    #{$min-rem},
+    calc(#{$intercept * 1px} + #{$slope * 100vw}),
+    #{$max-rem}
+  );
+}
+
+@mixin container($max-width: 1280px, $gutter: 2rem) {
+  width: 100%;
+  max-width: $max-width;
+  margin-inline: auto;
+  padding-inline: $gutter;
+
+  @include tablet {
+    padding-inline: 1.5rem;
+  }
+
+  @include mobile {
+    padding-inline: 1rem;
+  }
+}
+
+@mixin glass-surface($blur: 18px) {
+  background-color: var(--bg-glass);
+  border: 1px solid var(--border-subtle);
+  backdrop-filter: blur($blur);
+  -webkit-backdrop-filter: blur($blur);
+}
+
+@mixin press-feedback($scale: 0.97) {
+  transition:
+    transform 0.22s var(--ease-out-expo),
+    background-color 0.22s var(--ease-out-expo),
+    border-color 0.22s var(--ease-out-expo),
+    color 0.22s var(--ease-out-expo),
+    box-shadow 0.22s var(--ease-out-expo);
+
+  &:active {
+    transform: scale($scale);
+  }
+}
+
+@mixin focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 3px;
+  }
+}

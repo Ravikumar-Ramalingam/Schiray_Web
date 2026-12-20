@@ -1,0 +1,192 @@
+.vista-backdrop {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  isolation: isolate;
+  background-color: #0e0c0b;
+  color: #f5f3ef;
+
+  &__media {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+    border-radius: inherit;
+  }
+
+  &__drift {
+    position: absolute;
+    inset: -8%;
+    width: 116%;
+    height: 116%;
+    will-change: transform;
+  }
+
+  &__sky,
+  &__glow,
+  &__stars,
+  &__ridges,
+  &__shade,
+  &__vignette {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  &__stars {
+    height: 74%;
+    pointer-events: none;
+  }
+
+  &__star--twinkle {
+    animation: vista-star-twinkle 4.6s ease-in-out infinite;
+  }
+
+  &__ridges {
+    display: block;
+  }
+
+  /* Variant Atmospheres */
+  &--dawn {
+    .vista-backdrop__sky {
+      background: linear-gradient(
+        180deg,
+        #181b26 0%,
+        #3a2529 36%,
+        #93462c 68%,
+        #df9d6a 92%,
+        #221612 100%
+      );
+    }
+
+    .vista-backdrop__glow {
+      background: radial-gradient(
+        ellipse 64% 48% at var(--vista-glow-x, 52%) var(--vista-glow-y, 64%),
+        rgba(230, 197, 148, 0.56) 0%,
+        rgba(226, 100, 52, 0.34) 38%,
+        transparent 74%
+      );
+    }
+  }
+
+  &--noon {
+    .vista-backdrop__sky {
+      background: linear-gradient(
+        180deg,
+        #23333c 0%,
+        #4e6770 36%,
+        #9cb1b3 72%,
+        #d6cbb9 92%,
+        #1f2326 100%
+      );
+    }
+
+    .vista-backdrop__glow {
+      background: radial-gradient(
+        ellipse 56% 46% at var(--vista-glow-x, 68%) var(--vista-glow-y, 28%),
+        rgba(248, 244, 234, 0.54) 0%,
+        rgba(230, 197, 148, 0.24) 42%,
+        transparent 74%
+      );
+    }
+  }
+
+  &--dusk {
+    .vista-backdrop__sky {
+      background: linear-gradient(
+        180deg,
+        #12121a 0%,
+        #2d1d29 34%,
+        #793226 68%,
+        #c85b30 88%,
+        #1a1012 100%
+      );
+    }
+
+    .vista-backdrop__glow {
+      background: radial-gradient(
+        ellipse 62% 48% at var(--vista-glow-x, 34%) var(--vista-glow-y, 56%),
+        rgba(226, 100, 52, 0.56) 0%,
+        rgba(230, 197, 148, 0.26) 40%,
+        transparent 75%
+      );
+    }
+  }
+
+  &--night {
+    .vista-backdrop__sky {
+      background: linear-gradient(
+        180deg,
+        #07090e 0%,
+        #0d1320 42%,
+        #182433 78%,
+        #0c1016 100%
+      );
+    }
+
+    .vista-backdrop__glow {
+      background:
+        radial-gradient(
+          circle 260px at var(--vista-glow-x, 74%) var(--vista-glow-y, 24%),
+          rgba(230, 197, 148, 0.24) 0%,
+          rgba(45, 212, 191, 0.12) 45%,
+          transparent 76%
+        ),
+        radial-gradient(
+          ellipse 70% 40% at 30% 62%,
+          rgba(45, 212, 191, 0.14) 0%,
+          transparent 72%
+        );
+    }
+  }
+
+  /* Atmospheric Theme-Aware Shade Overlays */
+  &__shade {
+    background: linear-gradient(
+      180deg,
+      rgba(12, 11, 10, 0.26) 0%,
+      rgba(12, 11, 10, 0.12) 44%,
+      rgba(12, 11, 10, 0.42) 100%
+    );
+    transition: background 0.35s var(--ease-out-expo);
+  }
+
+  &__vignette {
+    box-shadow: inset 0 0 90px rgba(0, 0, 0, 0.36);
+    border-radius: inherit;
+  }
+
+  &__content {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+[data-theme='light'] .vista-backdrop {
+  .vista-backdrop__shade {
+    background: linear-gradient(
+      180deg,
+      rgba(248, 245, 240, 0.08) 0%,
+      rgba(20, 18, 16, 0.08) 52%,
+      rgba(16, 14, 12, 0.30) 100%
+    );
+  }
+
+  .vista-backdrop__vignette {
+    box-shadow: inset 0 0 70px rgba(24, 19, 15, 0.22);
+  }
+}
+
+@keyframes vista-star-twinkle {
+  0%,
+  100% {
+    opacity: 0.28;
+  }
+  50% {
+    opacity: 0.96;
+  }
+}

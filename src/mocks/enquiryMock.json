@@ -1,0 +1,12 @@
+{
+  "budgets": [
+    "Discovery / Prototype",
+    "EVT / DVT Production",
+    "Enterprise Fleet Rollout"
+  ],
+  "responseTemplate": {
+    "statusCode": 1,
+    "response": "Enquiry logged with Schiray Engineering Solutions.",
+    "sla": "1 business day"
+  }
+}

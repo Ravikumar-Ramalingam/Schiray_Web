@@ -1,0 +1,142 @@
+{
+  "roles": [
+    {
+      "id": "embedded-firmware",
+      "slug": "embedded-firmware-engineer",
+      "title": "Embedded Firmware Engineer",
+      "department": "Firmware",
+      "location": "Hybrid / Lab",
+      "type": "Full-time",
+      "experience": "3-6 years",
+      "summary": "Architect deterministic RTOS tasks, low-level HAL drivers, and cryptographically signed OTA bootloaders across STM32 and nRF targets.",
+      "stack": [
+        "C / C++20",
+        "FreeRTOS",
+        "Zephyr",
+        "SPI / I2C / CAN"
+      ],
+      "responsibilities": [
+        "Design modular board support packages and deterministic interrupt-driven peripheral drivers.",
+        "Implement ultra-low-power sleep state machines and hardware watchdog recovery.",
+        "Build cryptographically signed dual-bank bootloaders and automated HIL test suites."
+      ]
+    },
+    {
+      "id": "hardware-pcb",
+      "slug": "hardware-pcb-design-engineer",
+      "title": "Hardware & PCB Design Engineer",
+      "department": "Hardware",
+      "location": "On-site Lab",
+      "type": "Full-time",
+      "experience": "3-7 years",
+      "summary": "Own multi-layer schematic capture, impedance-controlled PCB layout, power integrity engineering, and hands-on EVT/DVT board bring-up.",
+      "stack": [
+        "Altium Designer",
+        "Mixed-Signal & RF",
+        "Power Integrity",
+        "EMC Pre-Scan"
+      ],
+      "responsibilities": [
+        "Capture production schematics and route 4-12 layer high-speed and RF mixed-signal PCBs.",
+        "Execute rail sequencing, thermal profiling, and impedance verification during lab bring-up.",
+        "Partner with firmware engineers to resolve signal integrity and EMI pre-compliance issues."
+      ]
+    },
+    {
+      "id": "mobile-app",
+      "slug": "mobile-app-developer",
+      "title": "Mobile App Developer",
+      "department": "Software",
+      "location": "Hybrid",
+      "type": "Full-time",
+      "experience": "2-5 years",
+      "summary": "Craft responsive iOS and Android companion applications featuring zero-friction BLE/Wi-Fi provisioning and real-time device telemetry.",
+      "stack": [
+        "React Native",
+        "Swift / Kotlin",
+        "BLE GATT",
+        "TypeScript"
+      ],
+      "responsibilities": [
+        "Build resilient BLE GATT and Wi-Fi SoftAP/Matter onboarding flows across iOS and Android.",
+        "Render real-time sensor streams, diagnostics views, and firmware update progress states.",
+        "Collaborate directly with firmware teams to standardize binary framing and error recovery."
+      ]
+    },
+    {
+      "id": "iot-cloud",
+      "slug": "iot-cloud-engineer",
+      "title": "IoT & Cloud Engineer",
+      "department": "Systems",
+      "location": "Hybrid",
+      "type": "Full-time",
+      "experience": "3-6 years",
+      "summary": "Build resilient device-to-cloud ingestion pipelines, fleet diagnostics dashboards, and zero-downtime staged OTA deployment infrastructure.",
+      "stack": [
+        "AWS IoT",
+        "MQTT / mTLS",
+        "TypeScript / Go",
+        "Timescale / Postgres"
+      ],
+      "responsibilities": [
+        "Architect mTLS-authenticated MQTT brokers, device shadow state machines, and telemetry workers.",
+        "Develop fleet health dashboards, anomaly alerts, and staged canary OTA rollout pipelines.",
+        "Enforce X.509 certificate lifecycle automation and zero-trust API boundaries."
+      ]
+    },
+    {
+      "id": "test-validation",
+      "slug": "test-validation-engineer",
+      "title": "Test & Validation Engineer",
+      "department": "Hardware",
+      "location": "On-site Lab",
+      "type": "Full-time",
+      "experience": "2-5 years",
+      "summary": "Design automated Hardware-in-the-Loop rigs, thermal and RF characterization harnesses, and factory end-of-line calibration suites.",
+      "stack": [
+        "Python / Pytest",
+        "HIL Fixtures",
+        "Bench ATE / SCPI",
+        "RF & Thermal"
+      ],
+      "responsibilities": [
+        "Build automated Python HIL test harnesses wired to oscilloscopes, power analyzers, and relays.",
+        "Create factory end-of-line programming and calibration jigs for pilot and EVT/DVT builds.",
+        "Track regression metrics across firmware releases and environmental chamber stress runs."
+      ]
+    },
+    {
+      "id": "industrial-automation",
+      "slug": "industrial-automation-engineer",
+      "title": "Industrial Automation Engineer",
+      "department": "Systems",
+      "location": "Field + Lab",
+      "type": "Full-time",
+      "experience": "3-7 years",
+      "summary": "Bridge legacy PLCs, plant sensors, and ruggedized edge gateways with deterministic fieldbus protocols and secure remote diagnostics.",
+      "stack": [
+        "Modbus / OPC-UA",
+        "CAN / J1939",
+        "Edge Linux",
+        "RS-485"
+      ],
+      "responsibilities": [
+        "Integrate Modbus RTU/TCP, CANopen, and OPC-UA equipment into unified edge telemetry gateways.",
+        "Design optically isolated industrial I/O interfaces and store-and-forward edge buffers.",
+        "Commission field deployments and validate deterministic fault handling under plant load."
+      ]
+    }
+  ],
+  "departments": [
+    "All",
+    "Hardware",
+    "Firmware",
+    "Software",
+    "Systems"
+  ],
+  "responseTemplate": {
+    "statusCode": 1,
+    "response": "Application received by Schiray Talent Engineering.",
+    "sla": "48 hours"
+  }
+}
