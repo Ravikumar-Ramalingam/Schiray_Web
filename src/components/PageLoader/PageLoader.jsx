@@ -1,17 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { Cloud, Cpu, Globe, Radio } from 'lucide-react';
 import './PageLoader.scss';
 
-const SERVICE_ICONS = [
-  { id: 'embedded-hardware', icon: Cpu, tone: 'amber' },
-  { id: 'wireless-rf', icon: Radio, tone: 'ember' },
-  { id: 'web-platforms', icon: Globe, tone: 'teal' },
-  { id: 'iot-cloud', icon: Cloud, tone: 'amber' },
-];
+const SCHIRAY_LOGO_PATH =
+  'M 2 15 C 30 5 60 0 86 0 C 118 0 152 6 176 16 L 176 57 C 176 66 175 72 173 77 Q 148 81 122 84 L 122 86 L 154 120 L 68 73 L 70 71 L 151 56 L 151 37 C 130 29 108 26 88 26 C 68 26 42 30 25 37 L 26 67 L 150 131 L 150 134 C 140 158 119 178 94 190 Q 87 194 80 189 C 68 181 49 167 35 148 C 24 132 12 114 8 95 L 86 167 L 89 167 L 119 141 L 5 82 C 3 77 0 68 0 55 L 0 18 Q 0 15 2 15 Z';
 
-const ICONS_TOTAL_SECONDS = 2.68;
-const TOTAL_BOOT_SECONDS = ICONS_TOTAL_SECONDS;
+const DRAW_DURATION_SECONDS = 1.6;
+const FILL_START_SECONDS = 1.45;
+const FILL_DURATION_SECONDS = 0.65;
+const TOTAL_BOOT_SECONDS = 2.65;
 const EXIT_DURATION_SECONDS = 0.32;
 const SAFETY_TIMEOUT_MS = 3800;
 
@@ -48,8 +45,9 @@ export function PageLoader({
   const [isDone, setIsDone] = useState(false);
 
   const overlayRef = useRef(null);
-  const ambientRef = useRef(null);
-  const stageRef = useRef(null);
+  const logoRef = useRef(null);
+  const pathRef = useRef(null);
+  const brandTextRef = useRef(null);
   const onCompleteRef = useRef(onComplete);
 
   useEffect(() => {
@@ -71,9 +69,10 @@ export function PageLoader({
     if (!isActive) return undefined;
 
     const overlayEl = overlayRef.current;
-    const ambientEl = ambientRef.current;
-    const stageEl = stageRef.current;
-    if (!overlayEl || !ambientEl || !stageEl) return undefined;
+    const logoEl = logoRef.current;
+    const pathEl = pathRef.current;
+    const brandTextEl = brandTextRef.current;
+    if (!overlayEl || !logoEl || !pathEl || !brandTextEl) return undefined;
 
     let cancelled = false;
     let safetyTimeoutId = 0;
@@ -91,21 +90,15 @@ export function PageLoader({
     }
 
     const ctx = gsap.context(() => {
-      const ambientIcons = Array.from(
-        ambientEl.querySelectorAll('.page-loader__ambient-icon')
-      );
-      const icons = Array.from(stageEl.querySelectorAll('.page-loader__icon-card'));
-      if (icons.length === 0) {
-        if (!persist) {
-          finish();
-        }
-        return;
-      }
-
       if (prefersReducedMotion()) {
-        gsap.set(ambientIcons, { autoAlpha: 0 });
-        gsap.set(icons, { autoAlpha: 0 });
-        gsap.set(icons[0], { autoAlpha: 1, scale: 1 });
+        gsap.set(logoEl, { autoAlpha: 1 });
+        gsap.set(brandTextEl, { autoAlpha: 1, y: 0 });
+        gsap.set(pathEl, {
+          fillOpacity: 1,
+          strokeOpacity: 0,
+          strokeDashoffset: 0,
+        });
+
         if (!persist) {
           overlayEl.style.pointerEvents = 'none';
           gsap.to(overlayEl, {
@@ -118,76 +111,66 @@ export function PageLoader({
         return;
       }
 
-      gsap.set(ambientIcons, { autoAlpha: 0, scale: 0.94, force3D: true });
-      gsap.set(icons, { autoAlpha: 0, scale: 0.9, force3D: true });
+      const totalLength = pathEl.getTotalLength();
 
-      /* Continuous very-low-opacity ambient background icon cycle */
-      if (ambientIcons.length > 0) {
-        const ambientSlot = 0.67;
-        const ambientTl = gsap.timeline({ repeat: -1 });
-        ambientIcons.forEach((bgIconEl, idx) => {
-          const start = idx * ambientSlot;
-          ambientTl
-            .to(
-              bgIconEl,
-              {
-                autoAlpha: 0.085,
-                scale: 1,
-                duration: ambientSlot * 0.45,
-                ease: 'sine.inOut',
-                force3D: true,
-              },
-              start
-            )
-            .to(
-              bgIconEl,
-              {
-                autoAlpha: 0,
-                scale: 1.04,
-                duration: ambientSlot * 0.55,
-                ease: 'sine.inOut',
-                force3D: true,
-              },
-              start + ambientSlot * 0.55
-            );
-        });
-      }
-
-      const slotDuration = ICONS_TOTAL_SECONDS / SERVICE_ICONS.length;
-      const enterDuration = slotDuration * 0.42;
-      const holdDuration = slotDuration * 0.26;
-      const leaveDuration = slotDuration * 0.32;
+      gsap.set(logoEl, { autoAlpha: 1, scale: 1, force3D: true });
+      gsap.set(brandTextEl, { autoAlpha: 0, y: 8, force3D: true });
+      gsap.set(pathEl, {
+        strokeDasharray: totalLength,
+        strokeDashoffset: totalLength,
+        strokeOpacity: 1,
+        fillOpacity: 0,
+      });
 
       const tl = gsap.timeline(
-        persist ? { repeat: -1 } : { onComplete: finish }
+        persist ? { repeat: -1, repeatDelay: 0.25 } : { onComplete: finish }
       );
 
-      icons.forEach((iconEl, idx) => {
-        const startTime = idx * slotDuration;
-        tl.to(
-          iconEl,
+      /* Step 1: Draw the Schiray emblem outline stroke-by-stroke */
+      tl.to(
+        pathEl,
+        {
+          strokeDashoffset: 0,
+          duration: DRAW_DURATION_SECONDS,
+          ease: 'power2.inOut',
+        },
+        0
+      )
+        /* Step 2: Fill the emblem in while fading the stroke out */
+        .to(
+          pathEl,
+          {
+            fillOpacity: 1,
+            strokeOpacity: 0,
+            duration: FILL_DURATION_SECONDS,
+            ease: 'power2.out',
+          },
+          FILL_START_SECONDS
+        )
+        .to(
+          brandTextEl,
           {
             autoAlpha: 1,
-            scale: 1,
-            duration: enterDuration,
+            y: 0,
+            duration: FILL_DURATION_SECONDS,
             ease: 'power2.out',
             force3D: true,
           },
-          startTime
-        ).to(
-          iconEl,
+          FILL_START_SECONDS
+        );
+
+      if (persist) {
+        tl.to(
+          [logoEl, brandTextEl],
           {
             autoAlpha: 0,
-            scale: 1.04,
-            duration: leaveDuration,
+            duration: EXIT_DURATION_SECONDS,
             ease: 'sine.inOut',
             force3D: true,
           },
-          startTime + enterDuration + holdDuration
+          TOTAL_BOOT_SECONDS
         );
-      });
-
-      if (!persist) {
+      } else {
         tl.set(overlayEl, { pointerEvents: 'none' }, TOTAL_BOOT_SECONDS).to(
           overlayEl,
           {
@@ -220,28 +203,27 @@ export function PageLoader({
       aria-live="polite"
       aria-label={label}
     >
-      <div ref={ambientRef} className="page-loader__ambient" aria-hidden="true">
-        {SERVICE_ICONS.map(({ id, icon: IconComponent, tone }) => (
-          <div
-            key={`ambient-${id}`}
-            className={`page-loader__ambient-icon page-loader__ambient-icon--${tone}`}
-          >
-            <IconComponent size={220} strokeWidth={1.1} />
-          </div>
-        ))}
-      </div>
-
       <div className="page-loader__content">
-        <div ref={stageRef} className="page-loader__stage" aria-hidden="true">
-          {SERVICE_ICONS.map(({ id, icon: IconComponent, tone }) => (
-            <div
-              key={id}
-              className={`page-loader__icon-card page-loader__icon-card--${tone}`}
-            >
-              <IconComponent size={56} strokeWidth={1.6} />
-            </div>
-          ))}
+        <div ref={logoRef} className="page-loader__logo" aria-hidden="true">
+          <svg
+            className="page-loader__logo-svg"
+            viewBox="-6 -6 188 208"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <path
+              ref={pathRef}
+              className="page-loader__logo-path"
+              d={SCHIRAY_LOGO_PATH}
+              strokeWidth="3.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
         </div>
+        <span ref={brandTextRef} className="page-loader__brand-text">
+          Schiray Technologies
+        </span>
       </div>
     </div>
   );

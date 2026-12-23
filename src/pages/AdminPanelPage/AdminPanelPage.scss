@@ -576,6 +576,34 @@
   }
 }
 
+.admin-panel__exp-range {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.admin-panel__exp-input {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+
+  .ant-input-number {
+    width: 100%;
+  }
+}
+
+.admin-panel__sublabel {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.admin-panel__field-error {
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: #ff4d4f;
+}
+
 .admin-panel__switch-row {
   display: flex;
   align-items: center;

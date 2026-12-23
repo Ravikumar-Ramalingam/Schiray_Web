@@ -5,7 +5,7 @@
   color: var(--text-primary);
 
   /* ============================================================
-     Fullscreen Minimal Depth-Emerge Service Icons Preloader
+     Fullscreen Schiray Logo Draw-and-Fill Preloader
      ============================================================ */
   &--fullscreen {
     position: fixed;
@@ -22,95 +22,71 @@
     will-change: opacity;
   }
 
-  &__ambient {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    display: grid;
-    place-items: center;
-    pointer-events: none;
-  }
-
-  &__ambient-icon {
-    grid-area: 1 / 1;
-    display: grid;
-    place-items: center;
-    opacity: 0;
-    visibility: hidden;
-    transform: scale(0.94);
-
-    &--amber {
-      color: var(--accent-primary);
-    }
-
-    &--teal {
-      color: var(--signal-teal);
-    }
-
-    &--ember {
-      color: var(--accent-ember);
-    }
-  }
-
   &__content {
     position: relative;
     z-index: 2;
     display: grid;
     place-items: center;
+    gap: 1.25rem;
     width: 100%;
+    padding-inline: 1.5rem;
     pointer-events: none;
   }
 
-  &__stage {
-    position: relative;
-    width: 9.25rem;
-    height: 9.25rem;
-    pointer-events: none;
-  }
-
-  &__icon-card {
-    position: absolute;
-    inset: 0;
+  &__logo {
     display: grid;
     place-items: center;
+    width: 6.75rem;
+    height: 7.5rem;
     opacity: 0;
     visibility: hidden;
-    transform: scale(0.9);
+    pointer-events: none;
+  }
 
-    &--amber {
-      color: var(--accent-primary);
-    }
+  &__logo-svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
 
-    &--teal {
-      color: var(--signal-teal);
-    }
+  &__logo-path {
+    fill: var(--text-primary);
+    fill-opacity: 0;
+    stroke: var(--accent-primary);
+    stroke-opacity: 0;
+  }
 
-    &--ember {
-      color: var(--accent-ember);
-    }
+  &__brand-text {
+    font-family: var(--font-display);
+    font-size: clamp(1rem, 2vw, 1.25rem);
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    line-height: 1.2;
+    text-transform: uppercase;
+    text-align: center;
+    color: var(--text-primary);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(8px);
+    user-select: none;
   }
 
   /* ============================================================
      Responsive Rules (<= 640px)
      ============================================================ */
   @include mixins.mobile {
-    &__ambient-icon {
-      svg {
-        width: 160px;
-        height: 160px;
-      }
+    &__content {
+      gap: 1rem;
     }
 
-    &__stage {
-      width: 7.5rem;
-      height: 7.5rem;
+    &__logo {
+      width: 5.5rem;
+      height: 6.125rem;
     }
 
-    &__icon-card {
-      svg {
-        width: 44px;
-        height: 44px;
-      }
+    &__brand-text {
+      font-size: 0.9375rem;
+      letter-spacing: 0.12em;
     }
   }
 }

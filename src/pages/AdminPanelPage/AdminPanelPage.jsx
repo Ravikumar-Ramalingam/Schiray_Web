@@ -6,6 +6,7 @@ import {
   Card,
   ConfigProvider,
   Input,
+  InputNumber,
   Modal,
   Popconfirm,
   Select,
@@ -90,12 +91,47 @@ const EMPTY_ROLE_FORM = {
   department: 'Firmware',
   location: 'Hybrid / Lab',
   type: 'Full-time',
-  experience: '2-5 years',
+  experienceMin: 2,
+  experienceMax: 5,
   summary: '',
   stack: '',
   responsibilities: '',
   isActive: true,
 };
+
+function parseExperienceRange(value) {
+  const raw = String(value ?? '').trim();
+  if (!raw) {
+    return { experienceMin: null, experienceMax: null };
+  }
+  const matches = raw.match(/\d+/g);
+  if (!matches || matches.length === 0) {
+    return { experienceMin: null, experienceMax: null };
+  }
+  const clamp = (num) => Math.min(50, Math.max(0, Number.parseInt(num, 10)));
+  const min = clamp(matches[0]);
+  if (matches.length >= 2) {
+    const max = clamp(matches[1]);
+    return {
+      experienceMin: min,
+      experienceMax: max >= min ? max : min,
+    };
+  }
+  if (raw.includes('+')) {
+    return { experienceMin: min, experienceMax: null };
+  }
+  return { experienceMin: min, experienceMax: min };
+}
+
+function formatExperienceRange(min, max) {
+  if (max === null || max === undefined) {
+    return `${min}+ years`;
+  }
+  if (max === min) {
+    return `${min} year(s)`;
+  }
+  return `${min}–${max} years`;
+}
 
 function getDocumentTheme() {
   if (typeof document === 'undefined') return 'dark';
@@ -229,13 +265,15 @@ export default function AdminPanelPage({ onNavigate, theme: propTheme, onToggleT
   };
 
   const openEditModal = (role) => {
+    const { experienceMin, experienceMax } = parseExperienceRange(role.experience);
     setEditingRoleId(role.id);
     setRoleForm({
       title: role.title || '',
       department: role.department || 'Firmware',
       location: role.location || '',
       type: role.type || 'Full-time',
-      experience: role.experience || '',
+      experienceMin,
+      experienceMax,
       summary: role.summary || '',
       stack: Array.isArray(role.stack) ? role.stack.join(', ') : '',
       responsibilities: Array.isArray(role.responsibilities)
@@ -247,16 +285,36 @@ export default function AdminPanelPage({ onNavigate, theme: propTheme, onToggleT
     setRoleModalOpen(true);
   };
 
+  const hasMinExperience =
+    typeof roleForm.experienceMin === 'number' && !Number.isNaN(roleForm.experienceMin);
+  const hasMaxExperience =
+    typeof roleForm.experienceMax === 'number' && !Number.isNaN(roleForm.experienceMax);
+  const isExperienceRangeInvalid =
+    hasMinExperience &&
+    hasMaxExperience &&
+    roleForm.experienceMax < roleForm.experienceMin;
+
   const handleSaveRole = (event) => {
     event.preventDefault();
 
     const title = roleForm.title.trim();
     const summary = roleForm.summary.trim();
     const location = roleForm.location.trim();
-    const experience = roleForm.experience.trim();
 
     if (!title) {
       const msg = 'Role title is required.';
+      setFormError(msg);
+      message.error(msg);
+      return;
+    }
+    if (!hasMinExperience || roleForm.experienceMin < 0) {
+      const msg = 'Minimum experience (in years) is required.';
+      setFormError(msg);
+      message.error(msg);
+      return;
+    }
+    if (isExperienceRangeInvalid) {
+      const msg = 'Maximum experience must be greater than or equal to minimum experience.';
       setFormError(msg);
       message.error(msg);
       return;
@@ -268,12 +326,17 @@ export default function AdminPanelPage({ onNavigate, theme: propTheme, onToggleT
       return;
     }
 
+    const experience = formatExperienceRange(
+      roleForm.experienceMin,
+      hasMaxExperience ? roleForm.experienceMax : null
+    );
+
     const payload = {
       title,
       department: roleForm.department,
       location: location || 'Hybrid / Lab',
       type: roleForm.type,
-      experience: experience || '2-5 years',
+      experience,
       summary,
       stack: roleForm.stack
         .split(',')
@@ -791,17 +854,50 @@ export default function AdminPanelPage({ onNavigate, theme: propTheme, onToggleT
             </div>
 
             <div className="admin-panel__field">
-              <label htmlFor={`${uid}-role-exp`} className="admin-panel__label">
-                Experience
-              </label>
-              <Input
-                id={`${uid}-role-exp`}
-                value={roleForm.experience}
-                onChange={(e) =>
-                  setRoleForm((prev) => ({ ...prev, experience: e.target.value }))
-                }
-                placeholder="3-6 years"
-              />
+              <span className="admin-panel__label">Experience (Years) *</span>
+              <div className="admin-panel__exp-range">
+                <div className="admin-panel__exp-input">
+                  <label htmlFor={`${uid}-role-exp-min`} className="admin-panel__sublabel">
+                    Min (yrs)
+                  </label>
+                  <InputNumber
+                    id={`${uid}-role-exp-min`}
+                    min={0}
+                    max={50}
+                    precision={0}
+                    value={roleForm.experienceMin}
+                    status={!hasMinExperience && formError ? 'error' : undefined}
+                    onChange={(value) => {
+                      setRoleForm((prev) => ({ ...prev, experienceMin: value }));
+                      if (formError) setFormError('');
+                    }}
+                    placeholder="Min (yrs)"
+                  />
+                </div>
+                <div className="admin-panel__exp-input">
+                  <label htmlFor={`${uid}-role-exp-max`} className="admin-panel__sublabel">
+                    Max (yrs)
+                  </label>
+                  <InputNumber
+                    id={`${uid}-role-exp-max`}
+                    min={0}
+                    max={50}
+                    precision={0}
+                    value={roleForm.experienceMax}
+                    status={isExperienceRangeInvalid ? 'error' : undefined}
+                    onChange={(value) => {
+                      setRoleForm((prev) => ({ ...prev, experienceMax: value }));
+                      if (formError) setFormError('');
+                    }}
+                    placeholder="Max (yrs)"
+                  />
+                </div>
+              </div>
+              {isExperienceRangeInvalid && (
+                <span className="admin-panel__field-error" role="alert">
+                  Max years must be greater than or equal to Min years.
+                </span>
+              )}
             </div>
           </div>
 
